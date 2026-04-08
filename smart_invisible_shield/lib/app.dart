@@ -1,0 +1,317 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'dart:async';
+import 'package:permission_handler/permission_handler.dart';
+import 'core/theme/app_theme.dart';
+import 'core/widgets/bottom_nav_bar.dart';
+import 'features/home/screens/home_screen.dart';
+import 'features/navigate/screens/navigate_screen.dart';
+import 'features/community/screens/community_screen.dart';
+import 'features/checkin/screens/checkin_screen.dart';
+import 'features/profile/screens/profile_screen.dart';
+import 'features/alerts/screens/alerts_screen.dart';
+import 'services/shake_detector_service.dart';
+import 'services/sos_engine.dart';
+import 'services/location_service.dart';
+import 'data/demo_data.dart';
+
+class SmartShieldApp extends StatefulWidget {
+  const SmartShieldApp({super.key});
+
+  @override
+  State<SmartShieldApp> createState() => _SmartShieldAppState();
+}
+
+class _SmartShieldAppState extends State<SmartShieldApp> {
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Smart Invisible Shield',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.light,
+      home: const MainShell(),
+    );
+  }
+}
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _currentIndex = 0;
+  late final List<Widget> _screens;
+
+  final ShakeDetectorService _shakeDetectorService = ShakeDetectorService();
+  final SOSEngine _sosEngine = SOSEngine();
+  final LocationService _locationService = LocationService();
+
+  @override
+  void initState() {
+    super.initState();
+    _locationService.initLocation().then((_) {
+      _locationService.startTracking();
+    });
+    _initSensors();
+    _screens = [
+      HomeScreen(
+        onNavigateToAlerts: () => _navigateToAlerts(),
+        onNavigateToNavigate: () => setState(() => _currentIndex = 1),
+        onNavigateToRoutes: () => setState(() => _currentIndex = 1),
+      ),
+      const NavigateScreen(),
+      const CommunityScreen(),
+      const CheckInScreen(),
+      const ProfileScreen(),
+    ];
+  }
+
+  void _initSensors() {
+    _shakeDetectorService.onViolentShakeDetected = () {
+      print('VIOLENT SHAKE DETECTED! Triggering SOS pre-alert countdown.');
+      _showSOSCountdownDialog();
+    };
+
+    _shakeDetectorService.onShakeDetected = (intensity) {
+      if (intensity > 0.8) {
+        _showSOSCountdownDialog();
+      }
+    };
+
+    _sosEngine.onSOSActivated = () {
+      print('--- SOS HAS BEEN ACTIVATED ---');
+      _navigateToAlerts();
+      _sendSMSAlert();
+    };
+
+    _shakeDetectorService.startMonitoring();
+  }
+
+  int _dialogActiveCount = 0;
+
+  void _showSOSCountdownDialog() {
+    if (_dialogActiveCount > 0) return; // prevent multiple dialogs
+    _dialogActiveCount++;
+
+    int secondsRemaining = 5;
+    Timer? countdownTimer;
+    bool isCancelled = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            countdownTimer ??= Timer.periodic(const Duration(seconds: 1), (
+              timer,
+            ) {
+              if (secondsRemaining > 0) {
+                setDialogState(() {
+                  secondsRemaining--;
+                });
+              } else {
+                timer.cancel();
+                if (!isCancelled) {
+                  isCancelled = true;
+                  Navigator.of(dialogContext).pop();
+                  _executeSOSAction();
+                }
+              }
+            });
+
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              backgroundColor: Colors.white,
+              title: const Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.red,
+                    size: 32,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'SOS Triggered!',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'An emergency alert with your location will be sent to your trusted contacts in:',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '$secondsRemaining',
+                    style: const TextStyle(
+                      fontSize: 48,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.red,
+                    ),
+                  ),
+                  const Text('seconds', style: TextStyle(color: Colors.grey)),
+                ],
+              ),
+              actionsAlignment: MainAxisAlignment.spaceEvenly,
+              actions: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    backgroundColor: Colors.grey[200],
+                  ),
+                  onPressed: () {
+                    isCancelled = true;
+                    countdownTimer?.cancel();
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: Colors.black87,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    backgroundColor: Colors.red,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: () {
+                    isCancelled = true;
+                    countdownTimer?.cancel();
+                    Navigator.of(dialogContext).pop();
+                    _executeSOSAction();
+                  },
+                  child: const Text(
+                    'Send Now',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    ).then((_) {
+      countdownTimer?.cancel();
+      _dialogActiveCount--;
+    });
+  }
+
+  void _executeSOSAction() {
+    print('Sending automatic SOS alert...');
+    _sosEngine.triggerManualSOS(); // Forces immediate SOS directly
+  }
+
+  Future<void> _sendSMSAlert() async {
+    try {
+      final contacts = DemoData.currentUser.trustedContacts;
+      String address = _locationService.currentAddress;
+      if (address == 'Locating...') {
+        address = "Lat: ${_locationService.currentLat.toStringAsFixed(4)}, Lng: ${_locationService.currentLng.toStringAsFixed(4)}";
+      }
+      final String message =
+          "SOS! Emergency alert from Anika. I need immediate help. My current location is: $address. http://maps.google.com/?q=${_locationService.currentLat},${_locationService.currentLng}";
+
+      bool hasPermission = await Permission.sms.isGranted;
+      if (!hasPermission) {
+        PermissionStatus status = await Permission.sms.request();
+        hasPermission = status.isGranted;
+      }
+
+      if (hasPermission == true) {
+        int successCount = 0;
+        const platform = MethodChannel('com.smartshield/sms');
+        for (var contact in contacts) {
+          try {
+            // Strip any whitespace from the phone number so Android SMSManager doesn't fail
+            final cleanPhone = contact.phone.replaceAll(' ', '');
+            
+            await platform.invokeMethod('sendSMS', {
+              'phone': cleanPhone,
+              'message': message,
+            });
+            successCount++;
+          } catch (e) {
+            print('Failed on number ${contact.phone}: $e');
+          }
+        }
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'SOS Alert discreetly sent to $successCount trusted contacts!',
+              ),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to send SOS: SMS permission denied.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error sending SMS: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _shakeDetectorService.dispose();
+    super.dispose();
+  }
+
+  void _navigateToAlerts() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const AlertsScreen()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(index: _currentIndex, children: _screens),
+      bottomNavigationBar: AppBottomNavBar(
+        currentIndex: _currentIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
+      ),
+    );
+  }
+}

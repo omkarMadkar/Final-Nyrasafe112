@@ -1,0 +1,23 @@
+﻿Analyzing smart_invisible_shield...                             
+
+warning - Unused import: 'package:flutter/services.dart' - lib\app.dart:2:8 - unused_import
+   info - The import of 'package:flutter/services.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart' - lib\features\alerts\screens\alerts_screen.dart:2:8 - unnecessary_import
+   info - The private field _showHeadingHome could be 'final' - lib\features\navigate\screens\navigate_screen.dart:17:8 - prefer_final_fields
+warning - The value of the field '_showHeadingHome' isn't used - lib\features\navigate\screens\navigate_screen.dart:17:8 - unused_field
+   info - Don't use 'BuildContext's across async gaps - lib\features\profile\screens\profile_screen.dart:716:24 - use_build_context_synchronously
+   info - The private field _currentLat could be 'final' - lib\services\location_service.dart:8:10 - prefer_final_fields
+   info - The private field _currentLng could be 'final' - lib\services\location_service.dart:9:10 - prefer_final_fields
+   info - The private field _currentAddress could be 'final' - lib\services\location_service.dart:10:10 - prefer_final_fields
+warning - The value of the field '_etaDeadline' isn't used - lib\services\location_service.dart:14:13 - unused_field
+
+flutter : 9 issues found. (ran in 2.0s)
+At line:1 char:1
++ flutter analyze 2>&1 | Out-File 
+-FilePath analyze_output.txt -Encodin ...
++ ~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecifi 
+   ed: (9 issues found. (ran in 2.0s):S  
+  tring) [], RemoteException
+    + FullyQualifiedErrorId : NativeComm 
+   andError
+ 
