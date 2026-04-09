@@ -18,7 +18,9 @@ class MLInference {
     // Basic volume detection as a web fallback
     if (rawAudioData.isEmpty) return false;
     double maxAmp = 0.0;
-    for (var s in rawAudioData) if (s.abs() > maxAmp) maxAmp = s.abs();
+    for (var s in rawAudioData) {
+      if (s.abs() > maxAmp) maxAmp = s.abs();
+    }
     return maxAmp > 0.8; // Simple peak detection
   }
 

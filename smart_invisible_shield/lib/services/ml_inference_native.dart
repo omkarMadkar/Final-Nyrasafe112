@@ -43,7 +43,9 @@ class MLInference {
       }
       double variance = 0.0;
       double avgAmp = 0.0;
-      for (int i = 0; i < 15600; i++) avgAmp += rawAudioData[i].abs();
+      for (int i = 0; i < 15600; i++) {
+        avgAmp += rawAudioData[i].abs();
+      }
       avgAmp /= 15600;
       for (int i = 0; i < 15600; i++) {
         double diff = rawAudioData[i].abs() - avgAmp;
@@ -95,10 +97,14 @@ class MLInference {
         embedding[i] = (b1 * 0.5) + (b2 * 1.0) + (b3 * 2.0);
     }
     double norm = 0;
-    for (var e in embedding) norm += e * e;
+    for (var e in embedding) {
+      norm += e * e;
+    }
     norm = math.sqrt(norm);
     if (norm > 0) {
-        for (int i = 0; i < 128; i++) embedding[i] /= norm;
+        for (int i = 0; i < 128; i++) {
+          embedding[i] /= norm;
+        }
     }
     return embedding;
   }

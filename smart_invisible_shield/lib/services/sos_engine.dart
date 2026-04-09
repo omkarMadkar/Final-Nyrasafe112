@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:geolocator/geolocator.dart';
 import 'danger_scoring_service.dart';
 
 /// Zero-Touch SOS Engine
@@ -12,18 +10,19 @@ class SOSEngine {
   bool _isActive = false;
   bool _isCountdownRunning = false;
   int _currentDangerScore = 0;
-  
+
   // Callbacks
   Function(int score)? onScoreUpdate;
   Function()? onPreAlertTriggered;
   Function()? onSOSActivated;
   Function()? onSOSCancelled;
   Function(String message)? onStatusUpdate;
+  Function(double lat, double lng)? onCameraCaptureRequired;
 
   bool get isActive => _isActive;
   bool get isCountdownRunning => _isCountdownRunning;
   int get currentDangerScore => _currentDangerScore;
-  
+
   // Reset SOS state so it can be triggered again
   void resetSOS() {
     _isActive = false;
@@ -47,7 +46,9 @@ class SOSEngine {
       audioThreatScore: audioThreatScore,
       locationRiskScore: locationRiskScore,
       timeRiskScore: DangerScoringService.calculateTimeRisk(),
-      isolationScore: DangerScoringService.calculateIsolationScore(nearbyUserCount),
+      isolationScore: DangerScoringService.calculateIsolationScore(
+        nearbyUserCount,
+      ),
       speedAnomaly: speedAnomaly,
     );
 
@@ -103,49 +104,31 @@ class SOSEngine {
   void _activateSOS(String triggerMethod) {
     _isActive = true;
     _isCountdownRunning = false;
-    
+
     onSOSActivated?.call();
-    
+
     // Execute response pipeline
     _executeResponsePipeline(triggerMethod);
   }
 
-  Future<void> _logAlertToFirestore(String triggerMethod) async {
-    try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-
-      await FirebaseFirestore.instance.collection('alerts').add({
-        'userId': '123', // Demo ID
-        'triggerMethod': triggerMethod,
-        'timestamp': FieldValue.serverTimestamp(),
-        'status': 'activated',
-        'dangerScore': _currentDangerScore,
-        'location': GeoPoint(position.latitude, position.longitude),
-      });
-      print('🔥 SOS Alert logged to Firestore!');
-    } catch (e) {
-      print('❌ Failed to log SOS to Firestore: $e');
-    }
-  }
-
   void _executeResponsePipeline(String triggerMethod) {
-    // Step 0: Log to Firestore
-    _logAlertToFirestore(triggerMethod);
-
     // Step 1: Start evidence capture (audio + photo)
     onStatusUpdate?.call('Recording started...');
-    
+
+    // Trigger the secret camera capture sequence with some fallback coords
+    double userLat = 0.0; // In prod: LocationService.currentLat
+    double userLng = 0.0; // In prod: LocationService.currentLng
+    onCameraCaptureRequired?.call(userLat, userLng);
+
     // Step 2: Share live location with trusted contacts
     onStatusUpdate?.call('Location shared with trusted contacts...');
-    
+
     // Step 3: Send proximity alerts to nearby users
     onStatusUpdate?.call('Nearby users alerted...');
-    
+
     // Step 4: Notify emergency contacts via SMS/call
     onStatusUpdate?.call('Emergency contacts notified...');
-    
+
     // Step 5: Log emergency in database
     onStatusUpdate?.call('Emergency logged. Help is on the way.');
   }
