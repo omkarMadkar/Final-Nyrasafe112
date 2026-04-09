@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:math' as math;
@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:record/record.dart'; // Handles mic bit-streams
 import 'package:path_provider/path_provider.dart';
+import 'voice_storage.dart';
 
 class VoiceDefenseService {
   static final VoiceDefenseService _instance = VoiceDefenseService._internal();
@@ -34,6 +35,10 @@ class VoiceDefenseService {
   /// Called manually from the Profile/Settings screen to record baseline voice
   Future<void> enrollUserVoice() async {
     if (_isFeatureHardDisabled) return; // Hard drop
+    if (kIsWeb) {
+      print("[Voice Enrollment] Feature not supported on web.");
+      return;
+    }
     if (await _audioRecorder.hasPermission()) {
       print("🎤 [Voice Enrollment] Starting 10-second voice registration...");
 
@@ -72,8 +77,7 @@ class VoiceDefenseService {
         List<double> finalEmbedding = await mlInference.extractVoiceEmbedding(enrolledAudioBuffer);
 
         // Save embedding locally for on-device verification
-        final file = File(embeddingPath);
-        await file.writeAsString(jsonEncode(finalEmbedding));
+        await VoiceStorage.saveEmbedding(embeddingPath, finalEmbedding);
         print("💾 [Voice Enrollment] Voice embedding saved locally for on-device verification.");
 
         // (Optional) Upload extracted Biometric Voice Embedding to Node.js/Firestore
@@ -231,15 +235,11 @@ class VoiceDefenseService {
         final liveEmbedding = await mlInference.extractVoiceEmbedding(rawAudioData);
 
         // Load enrolled embedding from local file
-        final directory = await getApplicationDocumentsDirectory();
-        final embeddingPath = '${directory.path}/voice_embedding.json';
         List<double>? enrolledEmbedding;
         try {
-          final file = File(embeddingPath);
-          if (await file.exists()) {
-            final content = await file.readAsString();
-            enrolledEmbedding = (jsonDecode(content) as List).map((e) => (e as num).toDouble()).toList();
-          }
+          final directory = await getApplicationDocumentsDirectory();
+          final embeddingPath = '${directory.path}/voice_embedding.json';
+          enrolledEmbedding = await VoiceStorage.loadEmbedding(embeddingPath);
         } catch (e) {
           print("❌ [VoiceDefense] Failed to load enrolled embedding: $e");
         }

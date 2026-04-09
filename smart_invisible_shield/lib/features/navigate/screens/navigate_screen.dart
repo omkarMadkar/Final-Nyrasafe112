@@ -23,13 +23,22 @@ class _NavigateScreenState extends State<NavigateScreen> {
   final LocationService _locationService = LocationService();
   final Completer<GoogleMapController> _controller = Completer<GoogleMapController>();
   Set<Marker> _markers = {};
+  Set<Circle> _circles = {};
   bool _isManualMoving = false;
   Timer? _moveDebounce;
+
+  // Zone Coordinates
+  static const LatLng _safeZoneCenter = LatLng(18.5146494, 73.932247); // Magarpatta City
+  static const LatLng _dangerZoneCenter = LatLng(18.5311701, 73.8656595); // AISSMS COE
+
+  // Deep Links
+  final String _safeZoneUrl = 'https://maps.app.goo.gl/82fRPgK6UNHtBMd88';
+  final String _dangerZoneUrl = 'https://maps.app.goo.gl/2uu6HR8DmTyQZ1tn8';
 
   @override
   void initState() {
     super.initState();
-    _initMarkers();
+    _initZones();
     _locationService.onLocationUpdate = (lat, lng) async {
        if (mounted && !_isManualMoving) {
          try {
@@ -42,29 +51,116 @@ class _NavigateScreenState extends State<NavigateScreen> {
     };
   }
 
-  void _initMarkers() {
+  void _initZones() {
     setState(() {
       _markers = {
+        // Safe Zone Markers
         Marker(
-          markerId: const MarkerId('police_station'),
-          position: const LatLng(23.7511, 90.3789), // Dhanmondi Police Station
-          infoWindow: const InfoWindow(title: 'Dhanmondi Police Station', snippet: 'Open 24/7'),
+          markerId: const MarkerId('safe_police'),
+          position: const LatLng(18.5150, 73.9330),
+          infoWindow: const InfoWindow(title: 'Magarpatta Police Station', snippet: 'Open 24/7 • High Security'),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
         ),
         Marker(
-          markerId: const MarkerId('labaid'),
-          position: const LatLng(23.7485, 90.3850), // Labaid Hospital
-          infoWindow: const InfoWindow(title: 'Labaid Hospital', snippet: 'Emergency Services'),
+          markerId: const MarkerId('safe_garden'),
+          position: const LatLng(18.5140, 73.9315),
+          infoWindow: const InfoWindow(title: 'Aditi Garden', snippet: 'CCTV Monitored • Public Park'),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
         ),
         Marker(
-          markerId: const MarkerId('square'),
-          position: const LatLng(23.7505, 90.3810), // Square Hospital
-          infoWindow: const InfoWindow(title: 'Square Hospital', snippet: 'Emergency Services'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
+          markerId: const MarkerId('safe_park'),
+          position: const LatLng(18.5160, 73.9300),
+          infoWindow: const InfoWindow(title: 'Central Park', snippet: 'Safe Jogging Track'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+        ),
+        // Danger Zone Markers
+        Marker(
+          markerId: const MarkerId('danger_crime_1'),
+          position: const LatLng(18.5315, 73.8660),
+          infoWindow: const InfoWindow(title: 'Theft Report', snippet: 'Yesterday • avoid valuables'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+        ),
+        Marker(
+          markerId: const MarkerId('danger_incident'),
+          position: const LatLng(18.5300, 73.8645),
+          infoWindow: const InfoWindow(title: 'Recent Incident', snippet: 'Police responding'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+        ),
+        Marker(
+          markerId: const MarkerId('danger_isolation'),
+          position: const LatLng(18.5325, 73.8670),
+          infoWindow: const InfoWindow(title: 'Isolated Area', snippet: 'No people • Low lighting'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueYellow),
+        ),
+      };
+
+      _circles = {
+        // --- Safe Zone Circles (Green) ---
+        // Clustered near center
+        Circle(
+          circleId: const CircleId('safe_1'),
+          center: _safeZoneCenter,
+          radius: 70,
+          fillColor: Colors.green.withOpacity(0.35),
+          strokeWidth: 0,
+        ),
+        Circle(
+          circleId: const CircleId('safe_2'),
+          center: const LatLng(18.5148, 73.9324),
+          radius: 60,
+          fillColor: Colors.green.withOpacity(0.3),
+          strokeWidth: 0,
+        ),
+        // Spread out
+        Circle(
+          circleId: const CircleId('safe_3'),
+          center: const LatLng(18.5135, 73.9310),
+          radius: 80,
+          fillColor: Colors.green.withOpacity(0.2),
+          strokeWidth: 1,
+          strokeColor: Colors.green.withOpacity(0.4),
+        ),
+
+        // --- Danger Zone Circles (Red) ---
+        // High Danger Cluster (Deep Red)
+        Circle(
+          circleId: const CircleId('danger_high_1'),
+          center: _dangerZoneCenter,
+          radius: 70,
+          fillColor: Colors.red.withOpacity(0.6), // Darker/Intense
+          strokeColor: Colors.red,
+          strokeWidth: 2,
+        ),
+        Circle(
+          circleId: const CircleId('danger_high_2'),
+          center: const LatLng(18.5313, 73.8659),
+          radius: 60,
+          fillColor: Colors.red.withOpacity(0.55),
+          strokeWidth: 0,
+        ),
+        // Moderate Danger Spread (Light Red)
+        Circle(
+          circleId: const CircleId('danger_low_1'),
+          center: const LatLng(18.5300, 73.8640),
+          radius: 100,
+          fillColor: Colors.red.withOpacity(0.25), // Lighter
+          strokeColor: Colors.red.withOpacity(0.4),
+          strokeWidth: 1,
+        ),
+        Circle(
+          circleId: const CircleId('danger_low_2'),
+          center: const LatLng(18.5325, 73.8675),
+          radius: 110,
+          fillColor: Colors.red.withOpacity(0.2), // Lighter
+          strokeColor: Colors.red.withOpacity(0.3),
+          strokeWidth: 1,
         ),
       };
     });
+  }
+
+  void _initMarkers() {
+    // Legacy initializer, no longer used
   }
 
   @override
@@ -91,6 +187,8 @@ class _NavigateScreenState extends State<NavigateScreen> {
                   children: [
                     const SizedBox(height: AppSpacing.lg),
                     _buildMapPlaceholder(),
+                    const SizedBox(height: AppSpacing.lg),
+                    _buildZoneButtons(),
                     const SizedBox(height: AppSpacing.lg),
                     _buildHeadingHomeCard(),
                     const SizedBox(height: AppSpacing.lg),
@@ -137,19 +235,32 @@ class _NavigateScreenState extends State<NavigateScreen> {
               ],
             ),
           ),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.primaryGreenSurface,
-              borderRadius: BorderRadius.circular(10),
+          InkWell(
+            onTap: _goToMyLocation,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.primaryGreenSurface,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.my_location_rounded,
+                  color: AppColors.primaryGreen, size: 22),
             ),
-            child: const Icon(Icons.my_location_rounded,
-                color: AppColors.primaryGreen, size: 22),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _goToMyLocation() async {
+     try {
+       final GoogleMapController controller = await _controller.future;
+       controller.animateCamera(CameraUpdate.newCameraPosition(
+         CameraPosition(target: LatLng(_locationService.currentLat, _locationService.currentLng), zoom: 15.5)
+       ));
+       setState(() => _isManualMoving = false);
+     } catch (_) {}
   }
 
   Widget _buildMapPlaceholder() {
@@ -160,7 +271,9 @@ class _NavigateScreenState extends State<NavigateScreen> {
           width: double.infinity,
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.border.withOpacity(0.5)),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
+          clipBehavior: Clip.antiAlias,
           child: GoogleMap(
             mapType: MapType.normal,
             initialCameraPosition: CameraPosition(
@@ -181,13 +294,18 @@ class _NavigateScreenState extends State<NavigateScreen> {
                 if (mounted) setState(() => _isManualMoving = false);
               });
             },
+            onTap: (LatLng position) {
+              // Click on map opens the Google Maps app
+              _openInGoogleMaps();
+            },
             gestureRecognizers: {
               Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer()),
             },
             myLocationEnabled: true,
-            myLocationButtonEnabled: true,
+            myLocationButtonEnabled: false, // Custom button used
             zoomControlsEnabled: false,
             markers: _markers,
+            circles: _circles,
           ),
         ),
         Positioned(
@@ -198,6 +316,7 @@ class _NavigateScreenState extends State<NavigateScreen> {
             backgroundColor: Colors.white,
             foregroundColor: AppColors.primaryGreen,
             elevation: 4,
+            heroTag: "maps_fab",
             child: const Icon(Icons.navigation_rounded),
           ),
         ),
@@ -226,17 +345,81 @@ class _NavigateScreenState extends State<NavigateScreen> {
     );
   }
 
+  Widget _buildZoneButtons() {
+    return Row(
+      children: [
+        Expanded(
+          child: _zoneFocusButton(
+              'Safe Zone', Icons.shield_rounded, AppColors.safeGreen, () {
+            _focusOnZone(_safeZoneCenter);
+          }),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _zoneFocusButton(
+              'Danger Zone', Icons.warning_rounded, AppColors.criticalRed, () {
+            _focusOnZone(_dangerZoneCenter);
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _zoneFocusButton(String label, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 4),
+            Text(label, style: AppTypography.labelSmall.copyWith(color: color, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _focusOnZone(LatLng position) async {
+    try {
+      final GoogleMapController controller = await _controller.future;
+      controller.animateCamera(CameraUpdate.newCameraPosition(
+        CameraPosition(target: position, zoom: 15.0)
+      ));
+      setState(() => _isManualMoving = true); // Lock auto-panning
+    } catch (_) {}
+  }
+
   Future<void> _openInGoogleMaps() async {
+    // Check if we are focusing on a specific zone to open its link
+    final GoogleMapController controller = await _controller.future;
+    // For simplicity, we'll open the specific zone link if the map is centered near it,
+    // otherwise open current location.
+    
+    String url = '';
+    // Check distance to zones (roughly)
     final lat = _locationService.currentLat;
     final lng = _locationService.currentLng;
-    final url = 'google.navigation:q=$lat,$lng';
-    final fallbackUrl = 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
-    
+
+    // Default to current location link if no specific zone is active
+    url = 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
+
+    // If focused on Safe Zone
+    if ((_safeZoneCenter.latitude - lat).abs() < 0.01) {
+       url = _safeZoneUrl;
+    } else if ((_dangerZoneCenter.latitude - lat).abs() < 0.01) {
+       url = _dangerZoneUrl;
+    }
+
     try {
       if (await canLaunchUrl(Uri.parse(url))) {
-        await launchUrl(Uri.parse(url));
-      } else {
-        await launchUrl(Uri.parse(fallbackUrl), mode: LaunchMode.externalApplication);
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       }
     } catch (e) {
       debugPrint('Could not launch Google Maps: $e');
