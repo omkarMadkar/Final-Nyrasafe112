@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:math' as math;
@@ -337,6 +338,17 @@ class VoiceDefenseService {
         timeLimit: Duration(seconds: 5),
       ),
     ).then((position) {
+      // 2a. Log to Firestore
+      FirebaseFirestore.instance.collection('alerts').add({
+        'userId': _userId,
+        'triggerMethod': 'voice_detection',
+        'triggerReason': reason,
+        'timestamp': FieldValue.serverTimestamp(),
+        'status': 'activated',
+        'location': GeoPoint(position.latitude, position.longitude),
+      });
+
+      // 2b. Ping Node.js Backend
       http.post(
         Uri.parse('$_backendBaseUrl/api/sos/trigger'),
         headers: {'Content-Type': 'application/json'},

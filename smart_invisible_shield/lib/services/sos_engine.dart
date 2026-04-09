@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:geolocator/geolocator.dart';
 import 'danger_scoring_service.dart';
 
 /// Zero-Touch SOS Engine
@@ -108,7 +110,30 @@ class SOSEngine {
     _executeResponsePipeline(triggerMethod);
   }
 
+  Future<void> _logAlertToFirestore(String triggerMethod) async {
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+
+      await FirebaseFirestore.instance.collection('alerts').add({
+        'userId': '123', // Demo ID
+        'triggerMethod': triggerMethod,
+        'timestamp': FieldValue.serverTimestamp(),
+        'status': 'activated',
+        'dangerScore': _currentDangerScore,
+        'location': GeoPoint(position.latitude, position.longitude),
+      });
+      print('🔥 SOS Alert logged to Firestore!');
+    } catch (e) {
+      print('❌ Failed to log SOS to Firestore: $e');
+    }
+  }
+
   void _executeResponsePipeline(String triggerMethod) {
+    // Step 0: Log to Firestore
+    _logAlertToFirestore(triggerMethod);
+
     // Step 1: Start evidence capture (audio + photo)
     onStatusUpdate?.call('Recording started...');
     
