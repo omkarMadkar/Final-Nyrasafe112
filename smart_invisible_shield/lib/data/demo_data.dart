@@ -10,9 +10,9 @@ class DemoData {
 
   static UserModel get currentUser => _loggedInUser ?? UserModel(
         uid: 'user_001',
-        name: 'Anika',
+        name: 'RIya Sharma',
         phone: '+880 1234567890',
-        email: 'anika@example.com',
+        email: 'riya_sharma@gmail.com',
         createdAt: DateTime.now(),
         settings: UserSettings(),
         trustedContacts: [
@@ -32,8 +32,15 @@ class DemoData {
           ),
           TrustedContact(
             id: 'tc_003',
-            name: 'Sarah Khan',
-            phone: '+880 1234567893',
+            name: 'Samruddhi Kapare',
+            phone: '+91 74918122852',
+            verified: false,
+            relationship: 'Friend',
+          ),
+          TrustedContact(
+            id: 'tc_003',
+            name: 'Snehal More',
+            phone: '+91 7249355026',
             verified: false,
             relationship: 'Friend',
           ),

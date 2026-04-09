@@ -6,9 +6,10 @@ import 'package:sensors_plus/sensors_plus.dart';
 /// Monitors accelerometer data to detect violent shaking patterns
 /// that may indicate distress (e.g., being grabbed, struggling).
 class ShakeDetectorService {
-  static const double _shakeThreshold = 15.0; // m/s² threshold
-  static const int _shakeCountThreshold = 3;  // consecutive shakes
-  static const Duration _shakeWindow = Duration(milliseconds: 1500);
+  // Increased threshold to require a very hard, continuous shake
+  static const double _shakeThreshold = 35.0; // m/s² threshold (significantly harder shake)
+  static const int _shakeCountThreshold = 5;  // consecutive hard shakes required
+  static const Duration _shakeWindow = Duration(milliseconds: 2000);
 
   final List<_ShakeEvent> _shakeEvents = [];
   Timer? _cleanupTimer;

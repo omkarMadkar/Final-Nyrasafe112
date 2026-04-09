@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:smart_invisible_shield/core/theme/app_colors.dart';
 import 'package:smart_invisible_shield/core/theme/app_typography.dart';
 import 'package:smart_invisible_shield/core/theme/app_spacing.dart';
@@ -19,20 +22,49 @@ class _NavigateScreenState extends State<NavigateScreen> {
   // final bool _showHeadingHome = false;
   final LocationService _locationService = LocationService();
   final Completer<GoogleMapController> _controller = Completer<GoogleMapController>();
+  Set<Marker> _markers = {};
+  bool _isManualMoving = false;
+  Timer? _moveDebounce;
 
   @override
   void initState() {
     super.initState();
+    _initMarkers();
     _locationService.onLocationUpdate = (lat, lng) async {
-       if (mounted) {
+       if (mounted && !_isManualMoving) {
          try {
            final GoogleMapController controller = await _controller.future;
            controller.animateCamera(CameraUpdate.newCameraPosition(
-             CameraPosition(target: LatLng(lat, lng), zoom: 15.0)
+             CameraPosition(target: LatLng(lat, lng), zoom: 15.5)
            ));
          } catch (_) {}
        }
     };
+  }
+
+  void _initMarkers() {
+    setState(() {
+      _markers = {
+        Marker(
+          markerId: const MarkerId('police_station'),
+          position: const LatLng(23.7511, 90.3789), // Dhanmondi Police Station
+          infoWindow: const InfoWindow(title: 'Dhanmondi Police Station', snippet: 'Open 24/7'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+        ),
+        Marker(
+          markerId: const MarkerId('labaid'),
+          position: const LatLng(23.7485, 90.3850), // Labaid Hospital
+          infoWindow: const InfoWindow(title: 'Labaid Hospital', snippet: 'Emergency Services'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+        ),
+        Marker(
+          markerId: const MarkerId('square'),
+          position: const LatLng(23.7505, 90.3810), // Square Hospital
+          infoWindow: const InfoWindow(title: 'Square Hospital', snippet: 'Emergency Services'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
+        ),
+      };
+    });
   }
 
   @override
@@ -121,28 +153,94 @@ class _NavigateScreenState extends State<NavigateScreen> {
   }
 
   Widget _buildMapPlaceholder() {
-    return Container(
-      height: 240,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
-      ),
-      child: GoogleMap(
-        mapType: MapType.normal,
-        initialCameraPosition: CameraPosition(
-          target: LatLng(_locationService.currentLat, _locationService.currentLng),
-          zoom: 15.0,
+    return Stack(
+      children: [
+        Container(
+          height: 240,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border.withOpacity(0.5)),
+          ),
+          child: GoogleMap(
+            mapType: MapType.normal,
+            initialCameraPosition: CameraPosition(
+              target: LatLng(_locationService.currentLat, _locationService.currentLng),
+              zoom: 15.0,
+            ),
+            onMapCreated: (GoogleMapController controller) {
+              if (!_controller.isCompleted) {
+                _controller.complete(controller);
+              }
+            },
+            onCameraMoveStarted: () {
+              setState(() => _isManualMoving = true);
+              _moveDebounce?.cancel();
+            },
+            onCameraIdle: () {
+              _moveDebounce = Timer(const Duration(seconds: 5), () {
+                if (mounted) setState(() => _isManualMoving = false);
+              });
+            },
+            gestureRecognizers: {
+              Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer()),
+            },
+            myLocationEnabled: true,
+            myLocationButtonEnabled: true,
+            zoomControlsEnabled: false,
+            markers: _markers,
+          ),
         ),
-        onMapCreated: (GoogleMapController controller) {
-          if (!_controller.isCompleted) {
-            _controller.complete(controller);
-          }
-        },
-        myLocationEnabled: true,
-        myLocationButtonEnabled: true,
-        zoomControlsEnabled: false,
-      ),
+        Positioned(
+          top: 12,
+          left: 12,
+          child: FloatingActionButton.small(
+            onPressed: _openInGoogleMaps,
+            backgroundColor: Colors.white,
+            foregroundColor: AppColors.primaryGreen,
+            elevation: 4,
+            child: const Icon(Icons.navigation_rounded),
+          ),
+        ),
+        Positioned(
+          top: 12,
+          right: 12,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.9),
+              borderRadius: BorderRadius.circular(4),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4),
+              ],
+            ),
+            child: Text(
+              'LIVE',
+              style: AppTypography.labelSmall.copyWith(
+                color: _isManualMoving ? Colors.grey : AppColors.criticalRed,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  Future<void> _openInGoogleMaps() async {
+    final lat = _locationService.currentLat;
+    final lng = _locationService.currentLng;
+    final url = 'google.navigation:q=$lat,$lng';
+    final fallbackUrl = 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
+    
+    try {
+      if (await canLaunchUrl(Uri.parse(url))) {
+        await launchUrl(Uri.parse(url));
+      } else {
+        await launchUrl(Uri.parse(fallbackUrl), mode: LaunchMode.externalApplication);
+      }
+    } catch (e) {
+      debugPrint('Could not launch Google Maps: $e');
+    }
   }
 
   Widget _buildHeadingHomeCard() {

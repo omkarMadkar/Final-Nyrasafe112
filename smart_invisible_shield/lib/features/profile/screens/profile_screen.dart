@@ -4,6 +4,8 @@ import 'package:smart_invisible_shield/core/theme/app_typography.dart';
 import 'package:smart_invisible_shield/core/theme/app_spacing.dart';
 import 'package:smart_invisible_shield/core/widgets/safety_card.dart';
 import 'package:smart_invisible_shield/data/demo_data.dart';
+import 'package:smart_invisible_shield/services/voice_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -507,10 +509,21 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _backgroundMonitoring = true;
   bool _shakeDetection = true;
-  bool _voiceDetection = true;
   bool _locationSharing = true;
   bool _autoEvidence = true;
   bool _bluetoothMesh = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    // Voice settings removed
+  }
+
+  // ... methods removed ...
 
   @override
   Widget build(BuildContext context) {
@@ -539,13 +552,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Detect violent shaking patterns',
               _shakeDetection,
               (v) => setState(() => _shakeDetection = v),
-            ),
-            _toggleItem(
-              Icons.mic_rounded,
-              'Voice Stress Detection',
-              'AI-powered scream & stress analysis',
-              _voiceDetection,
-              (v) => setState(() => _voiceDetection = v),
             ),
             _toggleItem(
               Icons.settings_applications_rounded,
@@ -631,6 +637,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+
+  // ... removed _buildSensitivitySlider ...
 
   Widget _sectionTitle(String title) {
     return Padding(

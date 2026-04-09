@@ -13,6 +13,8 @@ import 'features/alerts/screens/alerts_screen.dart';
 import 'services/shake_detector_service.dart';
 import 'services/sos_engine.dart';
 import 'services/location_service.dart';
+import 'services/voice_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'data/demo_data.dart';
 
 class SmartShieldApp extends StatefulWidget {
@@ -27,7 +29,7 @@ class _SmartShieldAppState extends State<SmartShieldApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Smart Invisible Shield',
+      title: 'NyraSafe',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
@@ -51,6 +53,7 @@ class _MainShellState extends State<MainShell> {
   final ShakeDetectorService _shakeDetectorService = ShakeDetectorService();
   final SOSEngine _sosEngine = SOSEngine();
   final LocationService _locationService = LocationService();
+  final VoiceDefenseService _voiceDefenseService = VoiceDefenseService();
 
   @override
   void initState() {
@@ -72,11 +75,38 @@ class _MainShellState extends State<MainShell> {
     ];
   }
 
-  void _initSensors() {
+  void _initSensors() async {
+    final prefs = await SharedPreferences.getInstance();
+    // For debugging: Force it to false if you want to test again by uncommenting below
+    // await prefs.setBool('has_enrolled_voice', false); 
+    // final hasEnrolled = prefs.getBool('has_enrolled_voice') ?? false;
+
+    /* 
+    if (!hasEnrolled) {
+      // Show UI if not enrolled
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showVoiceEnrollmentDialog();
+      });
+    } else {
+      // Request mic permission and start active background loop
+      var status = await Permission.microphone.request();
+      if (status.isGranted) {
+        await _voiceDefenseService.initializeContinuousDefense();
+      }
+    }
+    */
+
     _shakeDetectorService.onViolentShakeDetected = () {
       print('VIOLENT SHAKE DETECTED! Triggering SOS pre-alert countdown.');
       _showSOSCountdownDialog();
     };
+
+    /*
+    _voiceDefenseService.onVoiceSOSDetected = (reason) {
+      print('VOICE DANGER DETECTED! ($reason) Triggering SOS countdown.');
+      _showSOSCountdownDialog();
+    };
+    */
 
     _shakeDetectorService.onShakeDetected = (intensity) {
       if (intensity > 0.8) {
@@ -92,6 +122,12 @@ class _MainShellState extends State<MainShell> {
 
     _shakeDetectorService.startMonitoring();
   }
+
+  /*
+  void _showVoiceEnrollmentDialog() {
+    // ... code truncated ...
+  }
+  */
 
   int _dialogActiveCount = 0;
 
