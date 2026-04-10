@@ -1,13 +1,32 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:smart_invisible_shield/core/theme/app_colors.dart';
 import 'package:smart_invisible_shield/core/theme/app_typography.dart';
 import 'package:smart_invisible_shield/core/theme/app_spacing.dart';
 import 'package:smart_invisible_shield/core/widgets/safety_card.dart';
 import 'package:smart_invisible_shield/data/demo_data.dart';
 import 'package:smart_invisible_shield/data/models/app_models.dart';
+import 'package:smart_invisible_shield/services/location_service.dart';
 
-class CommunityScreen extends StatelessWidget {
+class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
+
+  @override
+  State<CommunityScreen> createState() => _CommunityScreenState();
+}
+
+class _CommunityScreenState extends State<CommunityScreen> {
+  late List<CommunityUpdate> _updates;
+  final LocationService _locationService = LocationService();
+
+  @override
+  void initState() {
+    super.initState();
+    _updates = List.from(DemoData.communityUpdates);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,17 +94,240 @@ class CommunityScreen extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.primaryGreenSurface,
-              borderRadius: BorderRadius.circular(10),
+          InkWell(
+            onTap: _showAddUpdateDialog,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.primaryGreenSurface,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.add_rounded,
+                  color: AppColors.primaryGreen, size: 22),
             ),
-            child: const Icon(Icons.add_rounded,
-                color: AppColors.primaryGreen, size: 22),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showAddUpdateDialog() {
+    final locationController = TextEditingController();
+    final commentController = TextEditingController();
+    double rating = 5.0;
+    String safetyStatus = 'Normal';
+    double? selectedLat;
+    double? selectedLng;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+            top: 24,
+            left: 24,
+            right: 24,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.divider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Add Safety Update',
+                style: AppTypography.headlineSmall.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: locationController,
+                decoration: InputDecoration(
+                  labelText: 'Location',
+                  hintText: 'e.g., Magarpatta City',
+                  prefixIcon: const Icon(Icons.location_on, color: AppColors.primaryGreen),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.my_location, color: AppColors.routeBlue),
+                    tooltip: 'Use Current Location',
+                    onPressed: () {
+                      setModalState(() {
+                        locationController.text = _locationService.currentAddress;
+                      });
+                    },
+                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    // We will implement/push the MapPicker here.
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const _MapLocationPicker()),
+                    );
+                    if (result != null && result is Map<String, dynamic>) {
+                      setModalState(() {
+                        locationController.text = result['address'] ?? 'Selected Location';
+                        selectedLat = result['lat'];
+                        selectedLng = result['lng'];
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.map_rounded),
+                  label: const Text('Select Location from Map'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.routeBlue,
+                    side: BorderSide(color: AppColors.routeBlue.withOpacity(0.5)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: commentController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: 'Your Update',
+                  hintText: 'What is the current safety situation?',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('Safety Rating', style: AppTypography.titleSmall),
+              const SizedBox(height: 8),
+              Row(
+                children: List.generate(5, (index) {
+                  return IconButton(
+                    icon: Icon(
+                      index < rating ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: AppColors.starGold,
+                      size: 32,
+                    ),
+                    onPressed: () {
+                      setModalState(() {
+                        rating = index + 1.0;
+                      });
+                    },
+                  );
+                }),
+              ),
+              const SizedBox(height: 16),
+              Text('Safety Status', style: AppTypography.titleSmall),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                   segments: const [
+                     ButtonSegment(value: 'Safe', label: Text('Safe'), icon: Icon(Icons.check_circle_outline)),
+                     ButtonSegment(value: 'Normal', label: Text('Normal'), icon: Icon(Icons.info_outline)),
+                     ButtonSegment(value: 'Danger', label: Text('Danger'), icon: Icon(Icons.warning_amber_rounded)),
+                   ],
+                   selected: {safetyStatus},
+                   onSelectionChanged: (selected) {
+                     setModalState(() {
+                       safetyStatus = selected.first;
+                     });
+                   },
+                   style: ButtonStyle(
+                     backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                       if (states.contains(MaterialState.selected)) {
+                          if (safetyStatus == 'Safe') return Colors.green.withOpacity(0.2);
+                          if (safetyStatus == 'Normal') return Colors.orange.withOpacity(0.2);
+                          if (safetyStatus == 'Danger') return Colors.red.withOpacity(0.2);
+                       }
+                       return Colors.transparent;
+                     }),
+                   ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    if (locationController.text.isNotEmpty && commentController.text.isNotEmpty) {
+                      // Attempt Geocoding if lat/lng missing
+                      double lat = selectedLat ?? 18.5204;
+                      double lng = selectedLng ?? 73.8567;
+                      
+                      if (selectedLat == null) {
+                        try {
+                          List<Location> locs = await locationFromAddress(locationController.text);
+                          if (locs.isNotEmpty) {
+                            lat = locs.first.latitude;
+                            lng = locs.first.longitude;
+                          }
+                        } catch (_) {}
+                      }
+
+                      final newUpdate = CommunityUpdate(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        username: DemoData.currentUser.name,
+                        isVerified: true,
+                        rating: rating,
+                        comment: commentController.text,
+                        location: locationController.text,
+                        latitude: lat,
+                        longitude: lng,
+                        safetyStatus: safetyStatus,
+                        timestamp: DateTime.now(),
+                        tags: [safetyStatus],
+                        upvotes: 0,
+                      );
+                      
+                      DemoData.communityUpdates.insert(0, newUpdate);
+                      DemoData.saveUpdates();
+                      
+                      setState(() {
+                        _updates = List.from(DemoData.communityUpdates);
+                      });
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                         const SnackBar(content: Text('Safety update posted!')),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                         const SnackBar(content: Text('Please enter both location and your update.')),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryGreen,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text('Post Update', style: AppTypography.buttonText.copyWith(color: Colors.white)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ),
       ),
     );
   }
@@ -212,13 +454,54 @@ class CommunityScreen extends StatelessWidget {
   }
 
   Widget _buildUpdatesList() {
-    final updates = DemoData.communityUpdates;
     return Column(
-      children: updates
-          .map((update) => Padding(
+      children: _updates
+          .map((update) {
+            final isLiked = DemoData.likedUpdateIds.contains(update.id);
+            return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: _CommunityUpdateItem(update: update),
-              ))
+                child: _CommunityUpdateItem(
+                  update: update,
+                  isLiked: isLiked,
+                  onUpvote: () {
+                    setState(() {
+                      final index = DemoData.communityUpdates.indexWhere((u) => u.id == update.id);
+                      if (index != -1) {
+                         if (isLiked) {
+                           DemoData.likedUpdateIds.remove(update.id);
+                           DemoData.communityUpdates[index] = CommunityUpdate(
+                             id: update.id,
+                             username: update.username,
+                             isVerified: update.isVerified,
+                             rating: update.rating,
+                             comment: update.comment,
+                             location: update.location,
+                             timestamp: update.timestamp,
+                             tags: update.tags,
+                             upvotes: update.upvotes - 1,
+                           );
+                         } else {
+                           DemoData.likedUpdateIds.add(update.id);
+                           DemoData.communityUpdates[index] = CommunityUpdate(
+                             id: update.id,
+                             username: update.username,
+                             isVerified: update.isVerified,
+                             rating: update.rating,
+                             comment: update.comment,
+                             location: update.location,
+                             timestamp: update.timestamp,
+                             tags: update.tags,
+                             upvotes: update.upvotes + 1,
+                           );
+                         }
+                         DemoData.saveUpdates();
+                         _updates = List.from(DemoData.communityUpdates);
+                      }
+                    });
+                  },
+                ),
+              );
+          })
           .toList(),
     );
   }
@@ -233,16 +516,16 @@ class CommunityScreen extends StatelessWidget {
                 icon: Icons.phone_in_talk_rounded,
                 title: 'Emergency\nHelpline',
                 color: AppColors.criticalRed,
-                number: '999',
+                number: '112',
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _ResourceCard(
                 icon: Icons.local_police_rounded,
-                title: 'Nearest\nPolice Station',
+                title: 'Nearest\nPolice',
                 color: AppColors.routeBlue,
-                number: '0.8 km',
+                number: '100',
               ),
             ),
           ],
@@ -255,7 +538,7 @@ class CommunityScreen extends StatelessWidget {
                 icon: Icons.local_hospital_rounded,
                 title: 'Nearest\nHospital',
                 color: AppColors.primaryGreen,
-                number: '1.2 km',
+                number: '108',
               ),
             ),
             const SizedBox(width: 10),
@@ -264,7 +547,7 @@ class CommunityScreen extends StatelessWidget {
                 icon: Icons.support_agent_rounded,
                 title: 'Women\nHelpline',
                 color: AppColors.communityPurple,
-                number: '1098',
+                number: '181',
               ),
             ),
           ],
@@ -276,8 +559,14 @@ class CommunityScreen extends StatelessWidget {
 
 class _CommunityUpdateItem extends StatelessWidget {
   final CommunityUpdate update;
+  final bool isLiked;
+  final VoidCallback onUpvote;
 
-  const _CommunityUpdateItem({required this.update});
+  const _CommunityUpdateItem({
+    required this.update,
+    required this.isLiked,
+    required this.onUpvote,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -347,10 +636,14 @@ class _CommunityUpdateItem extends StatelessWidget {
               const Icon(Icons.location_on,
                   size: 14, color: AppColors.textTertiary),
               const SizedBox(width: 4),
-              Text(
-                update.location,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+              Expanded(
+                child: Text(
+                  update.location,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -365,34 +658,74 @@ class _CommunityUpdateItem extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              ...update.tags.map((tag) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.backgroundPrimary,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusRound),
-                        border: Border.all(
-                            color: AppColors.border.withOpacity(0.5)),
-                      ),
-                      child: Text(
-                        tag,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+              Container(
+                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                 decoration: BoxDecoration(
+                   color: update.safetyStatus == 'Safe' ? Colors.green.withOpacity(0.15) :
+                          update.safetyStatus == 'Danger' ? Colors.red.withOpacity(0.15) :
+                          Colors.orange.withOpacity(0.15),
+                   borderRadius: BorderRadius.circular(8),
+                   border: Border.all(
+                      color: update.safetyStatus == 'Safe' ? Colors.green :
+                             update.safetyStatus == 'Danger' ? Colors.red :
+                             Colors.orange,
+                      width: 1
+                   )
+                 ),
+                 child: Text(
+                   update.safetyStatus.toUpperCase(),
+                   style: AppTypography.labelSmall.copyWith(
+                      color: update.safetyStatus == 'Safe' ? Colors.green.shade700 :
+                             update.safetyStatus == 'Danger' ? Colors.red.shade700 :
+                             Colors.orange.shade800,
+                      fontWeight: FontWeight.bold
+                   ),
+                 ),
+              ),
+              const SizedBox(width: 8),
+              ...update.tags.map((tag) {
+                    if (tag == update.safetyStatus) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.backgroundPrimary,
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusRound),
+                          border: Border.all(
+                              color: AppColors.border.withOpacity(0.5)),
+                        ),
+                        child: Text(
+                          tag,
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
-                    ),
-                  )),
+                    );
+              }),
               const Spacer(),
-              Icon(Icons.thumb_up_outlined,
-                  size: 16, color: AppColors.textTertiary),
-              const SizedBox(width: 4),
-              Text(
-                '${update.upvotes}',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textTertiary,
+              InkWell(
+                onTap: onUpvote,
+                borderRadius: BorderRadius.circular(16),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
+                          size: 18, color: isLiked ? AppColors.primaryGreen : AppColors.textTertiary),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${update.upvotes}',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: isLiked ? AppColors.primaryGreen : AppColors.textTertiary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -419,7 +752,18 @@ class _ResourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafetyCard(
-      onTap: () {},
+      onTap: () async {
+        final cleanNumber = number.replaceAll(RegExp(r'[^\d+]'), '');
+        final Uri url = Uri.parse('tel:$cleanNumber');
+        if (await canLaunchUrl(url)) {
+          await launchUrl(url);
+        } else {
+          // Fallback if OS complains about canLaunchUrl but intent still works directly
+          try {
+            await launchUrl(url);
+          } catch (_) {}
+        }
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -452,6 +796,98 @@ class _ResourceCard extends StatelessWidget {
               height: 1.3,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MapLocationPicker extends StatefulWidget {
+  const _MapLocationPicker({super.key});
+  @override
+  State<_MapLocationPicker> createState() => _MapLocationPickerState();
+}
+
+class _MapLocationPickerState extends State<_MapLocationPicker> {
+  LatLng _center = const LatLng(18.5146494, 73.932247);
+  final Completer<GoogleMapController> _controller = Completer<GoogleMapController>();
+  bool _isLoading = false;
+
+  void _onCameraMove(CameraPosition position) {
+    _center = position.target;
+  }
+
+  Future<void> _selectLocation() async {
+    setState(() => _isLoading = true);
+    final fallbackPos = "${_center.latitude.toStringAsFixed(4)}, ${_center.longitude.toStringAsFixed(4)}";
+    final Map<String, dynamic> output = {
+        'lat': _center.latitude,
+        'lng': _center.longitude,
+    };
+    try {
+      List<Placemark> placemarks = await placemarkFromCoordinates(_center.latitude, _center.longitude);
+      if (placemarks.isNotEmpty) {
+        final place = placemarks.first;
+        String address = "${place.name ?? ''}, ${place.subLocality ?? place.locality ?? ''}".replaceAll(RegExp(r'^,\s*'), '');
+        if (address.endsWith(', ')) {
+            address = address.substring(0, address.length - 2);
+        }
+        output['address'] = address.trim().isEmpty ? fallbackPos : address;
+        if (mounted) Navigator.pop(context, output);
+      } else {
+        output['address'] = fallbackPos;
+        if (mounted) Navigator.pop(context, output);
+      }
+    } catch (_) {
+      output['address'] = fallbackPos;
+      if (mounted) Navigator.pop(context, output);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pick Location'),
+        backgroundColor: AppColors.backgroundPrimary,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        actions: [
+          _isLoading
+            ? const Padding(padding: EdgeInsets.all(16), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryGreen)))
+            : IconButton(
+                icon: const Icon(Icons.check, color: AppColors.primaryGreen),
+                onPressed: _selectLocation,
+              )
+        ],
+      ),
+      body: Stack(
+        alignment: Alignment.center,
+        children: [
+          GoogleMap(
+            initialCameraPosition: CameraPosition(target: _center, zoom: 15),
+            onCameraMove: _onCameraMove,
+            onMapCreated: (controller) => _controller.complete(controller),
+            myLocationEnabled: true,
+            myLocationButtonEnabled: true,
+            zoomControlsEnabled: false,
+          ),
+          const Padding(
+             padding: EdgeInsets.only(bottom: 35.0),
+             child: Icon(Icons.location_on, size: 45, color: AppColors.criticalRed),
+          ),
+          Positioned(
+            bottom: 30,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : _selectLocation,
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
+              child: const Text('Confirm Location', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
+          )
         ],
       ),
     );

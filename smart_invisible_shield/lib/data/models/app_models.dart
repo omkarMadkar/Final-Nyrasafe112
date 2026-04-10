@@ -89,6 +89,9 @@ class CommunityUpdate {
   final double rating;
   final String comment;
   final String location;
+  final double latitude;
+  final double longitude;
+  final String safetyStatus;
   final DateTime timestamp;
   final List<String> tags;
   final int upvotes;
@@ -100,6 +103,9 @@ class CommunityUpdate {
     required this.rating,
     required this.comment,
     required this.location,
+    this.latitude = 18.5204, // Default Pune
+    this.longitude = 73.8567,
+    this.safetyStatus = 'Normal',
     required this.timestamp,
     this.tags = const [],
     this.upvotes = 0,
@@ -110,6 +116,40 @@ class CommunityUpdate {
     if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     return '${diff.inDays}d ago';
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'username': username,
+      'isVerified': isVerified,
+      'rating': rating,
+      'comment': comment,
+      'location': location,
+      'latitude': latitude,
+      'longitude': longitude,
+      'safetyStatus': safetyStatus,
+      'timestamp': timestamp.toIso8601String(),
+      'tags': tags,
+      'upvotes': upvotes,
+    };
+  }
+
+  factory CommunityUpdate.fromJson(Map<String, dynamic> json) {
+    return CommunityUpdate(
+      id: json['id'],
+      username: json['username'],
+      isVerified: json['isVerified'] ?? false,
+      rating: (json['rating'] as num).toDouble(),
+      comment: json['comment'],
+      location: json['location'],
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 18.5204,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 73.8567,
+      safetyStatus: json['safetyStatus'] ?? 'Normal',
+      timestamp: DateTime.parse(json['timestamp']),
+      tags: List<String>.from(json['tags'] ?? []),
+      upvotes: json['upvotes'] ?? 0,
+    );
   }
 }
 

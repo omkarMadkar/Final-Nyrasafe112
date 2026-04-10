@@ -26,15 +26,18 @@ class CameraService {
   /// Initializes the cameras. Call this once securely
   Future<void> initialize() async {
     try {
+      print('[CameraService] Initializing available cameras...');
       _cameras = await availableCameras();
+      print('[CameraService] Found ${_cameras.length} cameras.');
     } catch (e) {
-      print('Error fetching cameras: $e');
+      print('[CameraService] ERROR fetching cameras: $e');
     }
   }
 
   /// Set up controller for a specific camera lens direction
   Future<void> _setupCamera(CameraLensDirection direction) async {
     if (_cameras.isEmpty) {
+      print('[CameraService] ERROR: Camera list is empty.');
       throw Exception('No cameras available');
     }
 
@@ -43,7 +46,7 @@ class CameraService {
     try {
       camera = _cameras.firstWhere((c) => c.lensDirection == direction);
     } catch (_) {
-      // Fallback to the first available if exact match not found
+      print('[CameraService] Lens direction $direction not specifically found, using first available.');
       camera = _cameras.first;
     }
 
@@ -51,17 +54,21 @@ class CameraService {
       await _controller!.dispose();
     }
 
-    // Set up with Medium resolution to make memory footprint smaller & capture faster
+    print('[CameraService] Setting up controller for lens: ${camera.lensDirection}');
     _controller = CameraController(
       camera,
       ResolutionPreset.medium,
       enableAudio: false,
     );
 
-    await _controller!.initialize();
-
-    // Optional: Turn off flash for stealth mode
-    await _controller!.setFlashMode(FlashMode.off);
+    try {
+      await _controller!.initialize();
+      print('[CameraService] Controller initialized successfully.');
+      await _controller!.setFlashMode(FlashMode.off);
+    } catch (e) {
+      print('[CameraService] FAILED to initialize controller: $e');
+      rethrow;
+    }
   }
 
   /// Perform the SOS sequence capture
@@ -73,28 +80,29 @@ class CameraService {
     String? frontImage;
 
     try {
-      // Step 1: Capture with Back Camera
+      print('[CameraService] Attempting REAR camera capture...');
       await _setupCamera(CameraLensDirection.back);
       if (isInitialized) {
         final XFile bFile = await _controller!.takePicture();
         backImage = await _saveFileLocally(bFile, timestamp, 'back');
+        print('[CameraService] REAR picture taken: $backImage');
       }
     } catch (e) {
-      print('Failed to capture rear camera: $e');
+      print('[CameraService] REAR capture failed: $e');
     }
 
     try {
-      // Add a small delay as required
       await Future.delayed(const Duration(milliseconds: 700));
 
-      // Step 2: Capture with Front Camera
+      print('[CameraService] Attempting FRONT camera capture...');
       await _setupCamera(CameraLensDirection.front);
       if (isInitialized) {
         final XFile fFile = await _controller!.takePicture();
         frontImage = await _saveFileLocally(fFile, timestamp, 'front');
+        print('[CameraService] FRONT picture taken: $frontImage');
       }
     } catch (e) {
-      print('Failed to capture front camera: $e');
+      print('[CameraService] FRONT capture failed: $e');
     }
 
     // Cleanup

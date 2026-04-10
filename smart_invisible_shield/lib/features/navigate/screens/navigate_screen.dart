@@ -9,6 +9,8 @@ import 'package:smart_invisible_shield/core/theme/app_typography.dart';
 import 'package:smart_invisible_shield/core/theme/app_spacing.dart';
 import 'package:smart_invisible_shield/core/widgets/safety_card.dart';
 import 'package:smart_invisible_shield/services/location_service.dart';
+import 'package:smart_invisible_shield/data/demo_data.dart';
+import 'package:smart_invisible_shield/data/models/app_models.dart';
 
 class NavigateScreen extends StatefulWidget {
   const NavigateScreen({super.key});
@@ -22,8 +24,6 @@ class _NavigateScreenState extends State<NavigateScreen> {
   // final bool _showHeadingHome = false;
   final LocationService _locationService = LocationService();
   final Completer<GoogleMapController> _controller = Completer<GoogleMapController>();
-  Set<Marker> _markers = {};
-  Set<Circle> _circles = {};
   bool _isManualMoving = false;
   Timer? _moveDebounce;
 
@@ -35,10 +35,172 @@ class _NavigateScreenState extends State<NavigateScreen> {
   final String _safeZoneUrl = 'https://maps.app.goo.gl/82fRPgK6UNHtBMd88';
   final String _dangerZoneUrl = 'https://maps.app.goo.gl/2uu6HR8DmTyQZ1tn8';
 
+  static const String _silverMapStyle = '''
+[
+  {
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#f5f5f5"
+      }
+    ]
+  },
+  {
+    "elementType": "labels.icon",
+    "stylers": [
+      {
+        "visibility": "off"
+      }
+    ]
+  },
+  {
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#616161"
+      }
+    ]
+  },
+  {
+    "elementType": "labels.text.stroke",
+    "stylers": [
+      {
+        "color": "#f5f5f5"
+      }
+    ]
+  },
+  {
+    "featureType": "administrative.land_parcel",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#bdbdbd"
+      }
+    ]
+  },
+  {
+    "featureType": "poi",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#eeeeee"
+      }
+    ]
+  },
+  {
+    "featureType": "poi",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#757575"
+      }
+    ]
+  },
+  {
+    "featureType": "poi.park",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#e5e5e5"
+      }
+    ]
+  },
+  {
+    "featureType": "poi.park",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#9e9e9e"
+      }
+    ]
+  },
+  {
+    "featureType": "road",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#ffffff"
+      }
+    ]
+  },
+  {
+    "featureType": "road.arterial",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#757575"
+      }
+    ]
+  },
+  {
+    "featureType": "road.highway",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#dadada"
+      }
+    ]
+  },
+  {
+    "featureType": "road.highway",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#616161"
+      }
+    ]
+  },
+  {
+    "featureType": "road.local",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#9e9e9e"
+      }
+    ]
+  },
+  {
+    "featureType": "transit.line",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#e5e5e5"
+      }
+    ]
+  },
+  {
+    "featureType": "transit.station",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#eeeeee"
+      }
+    ]
+  },
+  {
+    "featureType": "water",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#c9c9c9"
+      }
+    ]
+  },
+  {
+    "featureType": "water",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#9e9e9e"
+      }
+    ]
+  }
+]
+''';
+
   @override
   void initState() {
     super.initState();
-    _initZones();
     _locationService.onLocationUpdate = (lat, lng) async {
        if (mounted && !_isManualMoving) {
          try {
@@ -51,116 +213,47 @@ class _NavigateScreenState extends State<NavigateScreen> {
     };
   }
 
-  void _initZones() {
-    setState(() {
-      _markers = {
-        // Safe Zone Markers
-        Marker(
-          markerId: const MarkerId('safe_police'),
-          position: const LatLng(18.5150, 73.9330),
-          infoWindow: const InfoWindow(title: 'Magarpatta Police Station', snippet: 'Open 24/7 • High Security'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-        ),
-        Marker(
-          markerId: const MarkerId('safe_garden'),
-          position: const LatLng(18.5140, 73.9315),
-          infoWindow: const InfoWindow(title: 'Aditi Garden', snippet: 'CCTV Monitored • Public Park'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-        ),
-        Marker(
-          markerId: const MarkerId('safe_park'),
-          position: const LatLng(18.5160, 73.9300),
-          infoWindow: const InfoWindow(title: 'Central Park', snippet: 'Safe Jogging Track'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-        ),
-        // Danger Zone Markers
-        Marker(
-          markerId: const MarkerId('danger_crime_1'),
-          position: const LatLng(18.5315, 73.8660),
-          infoWindow: const InfoWindow(title: 'Theft Report', snippet: 'Yesterday • avoid valuables'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-        ),
-        Marker(
-          markerId: const MarkerId('danger_incident'),
-          position: const LatLng(18.5300, 73.8645),
-          infoWindow: const InfoWindow(title: 'Recent Incident', snippet: 'Police responding'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
-        ),
-        Marker(
-          markerId: const MarkerId('danger_isolation'),
-          position: const LatLng(18.5325, 73.8670),
-          infoWindow: const InfoWindow(title: 'Isolated Area', snippet: 'No people • Low lighting'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueYellow),
-        ),
-      };
+  Set<Circle> _getComputedCircles() {
+    Set<Circle> circles = {};
+    for (var update in DemoData.communityUpdates) {
+      Color baseColor = Colors.orange;
+      if (update.safetyStatus == 'Safe') baseColor = Colors.green;
+      if (update.safetyStatus == 'Danger') baseColor = Colors.red;
 
-      _circles = {
-        // --- Safe Zone Circles (Green) ---
-        // Clustered near center
-        Circle(
-          circleId: const CircleId('safe_1'),
-          center: _safeZoneCenter,
-          radius: 70,
-          fillColor: Colors.green.withOpacity(0.35),
-          strokeWidth: 0,
-        ),
-        Circle(
-          circleId: const CircleId('safe_2'),
-          center: const LatLng(18.5148, 73.9324),
-          radius: 60,
-          fillColor: Colors.green.withOpacity(0.3),
-          strokeWidth: 0,
-        ),
-        // Spread out
-        Circle(
-          circleId: const CircleId('safe_3'),
-          center: const LatLng(18.5135, 73.9310),
-          radius: 80,
-          fillColor: Colors.green.withOpacity(0.2),
-          strokeWidth: 1,
-          strokeColor: Colors.green.withOpacity(0.4),
-        ),
+      double opacity = (update.rating * 0.1) + 0.15; 
+      double radius = 50 + (update.rating * 15);
 
-        // --- Danger Zone Circles (Red) ---
-        // High Danger Cluster (Deep Red)
+      circles.add(
         Circle(
-          circleId: const CircleId('danger_high_1'),
-          center: _dangerZoneCenter,
-          radius: 70,
-          fillColor: Colors.red.withOpacity(0.6), // Darker/Intense
-          strokeColor: Colors.red,
-          strokeWidth: 2,
-        ),
-        Circle(
-          circleId: const CircleId('danger_high_2'),
-          center: const LatLng(18.5313, 73.8659),
-          radius: 60,
-          fillColor: Colors.red.withOpacity(0.55),
-          strokeWidth: 0,
-        ),
-        // Moderate Danger Spread (Light Red)
-        Circle(
-          circleId: const CircleId('danger_low_1'),
-          center: const LatLng(18.5300, 73.8640),
-          radius: 100,
-          fillColor: Colors.red.withOpacity(0.25), // Lighter
-          strokeColor: Colors.red.withOpacity(0.4),
-          strokeWidth: 1,
-        ),
-        Circle(
-          circleId: const CircleId('danger_low_2'),
-          center: const LatLng(18.5325, 73.8675),
-          radius: 110,
-          fillColor: Colors.red.withOpacity(0.2), // Lighter
-          strokeColor: Colors.red.withOpacity(0.3),
-          strokeWidth: 1,
-        ),
-      };
-    });
+          circleId: CircleId('circle_${update.id}'),
+          center: LatLng(update.latitude, update.longitude),
+          radius: radius,
+          fillColor: baseColor.withOpacity(opacity),
+          strokeWidth: update.rating >= 4 ? 1 : 0,
+          strokeColor: baseColor.withOpacity((opacity + 0.2).clamp(0.0, 1.0)),
+        )
+      );
+    }
+    return circles;
   }
 
-  void _initMarkers() {
-    // Legacy initializer, no longer used
+  Set<Marker> _getComputedMarkers() {
+    Set<Marker> markers = {};
+    for (var update in DemoData.communityUpdates) {
+      markers.add(
+        Marker(
+          markerId: MarkerId('marker_${update.id}'),
+          position: LatLng(update.latitude, update.longitude),
+          infoWindow: InfoWindow(title: '${update.safetyStatus.toUpperCase()} (${update.rating} ★)', snippet: update.comment),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            update.safetyStatus == 'Safe' ? BitmapDescriptor.hueGreen : 
+            update.safetyStatus == 'Danger' ? BitmapDescriptor.hueRed : 
+            BitmapDescriptor.hueOrange
+          ),
+        )
+      );
+    }
+    return markers;
   }
 
   @override
@@ -264,84 +357,89 @@ class _NavigateScreenState extends State<NavigateScreen> {
   }
 
   Widget _buildMapPlaceholder() {
-    return Stack(
-      children: [
-        Container(
-          height: 240,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.border.withOpacity(0.5)),
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: GoogleMap(
-            mapType: MapType.normal,
-            initialCameraPosition: CameraPosition(
-              target: LatLng(_locationService.currentLat, _locationService.currentLng),
-              zoom: 15.0,
-            ),
-            onMapCreated: (GoogleMapController controller) {
-              if (!_controller.isCompleted) {
-                _controller.complete(controller);
-              }
-            },
-            onCameraMoveStarted: () {
-              setState(() => _isManualMoving = true);
-              _moveDebounce?.cancel();
-            },
-            onCameraIdle: () {
-              _moveDebounce = Timer(const Duration(seconds: 5), () {
-                if (mounted) setState(() => _isManualMoving = false);
-              });
-            },
-            onTap: (LatLng position) {
-              // Click on map opens the Google Maps app
-              _openInGoogleMaps();
-            },
-            gestureRecognizers: {
-              Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer()),
-            },
-            myLocationEnabled: true,
-            myLocationButtonEnabled: false, // Custom button used
-            zoomControlsEnabled: false,
-            markers: _markers,
-            circles: _circles,
-          ),
-        ),
-        Positioned(
-          top: 12,
-          left: 12,
-          child: FloatingActionButton.small(
-            onPressed: _openInGoogleMaps,
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.primaryGreen,
-            elevation: 4,
-            heroTag: "maps_fab",
-            child: const Icon(Icons.navigation_rounded),
-          ),
-        ),
-        Positioned(
-          top: 12,
-          right: 12,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9),
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4),
-              ],
-            ),
-            child: Text(
-              'LIVE',
-              style: AppTypography.labelSmall.copyWith(
-                color: _isManualMoving ? Colors.grey : AppColors.criticalRed,
-                fontWeight: FontWeight.bold,
+    return ValueListenableBuilder<int>(
+      valueListenable: DemoData.updatesNotifier,
+      builder: (context, _, __) {
+        return Stack(
+          children: [
+            Container(
+              height: 240,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.border.withOpacity(0.5)),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: GoogleMap(
+                mapType: MapType.normal,
+                initialCameraPosition: CameraPosition(
+                  target: LatLng(_locationService.currentLat, _locationService.currentLng),
+                  zoom: 15.0,
+                ),
+                onMapCreated: (GoogleMapController controller) {
+                  if (!_controller.isCompleted) {
+                    _controller.complete(controller);
+                  }
+                  controller.setMapStyle(_silverMapStyle);
+                },
+                onCameraMoveStarted: () {
+                  setState(() => _isManualMoving = true);
+                  _moveDebounce?.cancel();
+                },
+                onCameraIdle: () {
+                  _moveDebounce = Timer(const Duration(seconds: 5), () {
+                    if (mounted) setState(() => _isManualMoving = false);
+                  });
+                },
+                onTap: (LatLng position) {
+                  _openInGoogleMaps();
+                },
+                gestureRecognizers: {
+                  Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer()),
+                },
+                myLocationEnabled: true,
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: false,
+                markers: _getComputedMarkers(),
+                circles: _getComputedCircles(),
               ),
             ),
-          ),
-        ),
-      ],
+            Positioned(
+              top: 12,
+              left: 12,
+              child: FloatingActionButton.small(
+                onPressed: _openInGoogleMaps,
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primaryGreen,
+                elevation: 4,
+                heroTag: "maps_fab",
+                child: const Icon(Icons.navigation_rounded),
+              ),
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(4),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4),
+                  ],
+                ),
+                child: Text(
+                  'LIVE',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: _isManualMoving ? Colors.grey : AppColors.criticalRed,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      }
     );
   }
 

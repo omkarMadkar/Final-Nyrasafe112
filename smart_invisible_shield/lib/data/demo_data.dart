@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'models/app_models.dart';
 import 'models/user_model.dart';
 
@@ -206,6 +209,35 @@ class DemoData {
     ),
   ];
 
+  static Set<String> likedUpdateIds = {};
+  
+  static final ValueNotifier<int> updatesNotifier = ValueNotifier(0);
+
+  static Future<void> loadUpdates() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? updatesJson = prefs.getString('community_updates');
+    if (updatesJson != null) {
+      try {
+        final List<dynamic> decodedList = jsonDecode(updatesJson);
+        communityUpdates = decodedList.map((item) => CommunityUpdate.fromJson(item)).toList();
+      } catch (e) {
+        // Fallback to default if decoding fails
+      }
+    }
+    final List<String>? liked = prefs.getStringList('liked_updates');
+    if (liked != null) {
+      likedUpdateIds = liked.toSet();
+    }
+  }
+
+  static Future<void> saveUpdates() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String encodedList = jsonEncode(communityUpdates.map((u) => u.toJson()).toList());
+    await prefs.setString('community_updates', encodedList);
+    await prefs.setStringList('liked_updates', likedUpdateIds.toList());
+    updatesNotifier.value++; // Notify listeners
+  }
+
   static List<RouteModel> get routes => [
     RouteModel(
       id: 'route_001',
@@ -236,52 +268,62 @@ class DemoData {
     ),
   ];
 
-  static List<CommunityUpdate> get communityUpdates => [
+  static List<CommunityUpdate> communityUpdates = [
     CommunityUpdate(
       id: 'cu_001',
-      username: 'Verified Member',
+      username: 'Priya M.',
       isVerified: true,
       rating: 5.0,
-      comment: 'Well-lit, tea stalls open, felt safe',
-      location: 'Dhanmondi 27',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 12)),
-      tags: ['Well-lit', 'Crowded'],
-      upvotes: 24,
+      comment: 'Well lit path, Security guards are alert checking IDs. Felt very safe walking here at 9 PM.',
+      location: 'Magarpatta City',
+      latitude: 18.5146,
+      longitude: 73.9322,
+      safetyStatus: 'Safe',
+      timestamp: DateTime.now().subtract(const Duration(minutes: 15)),
+      tags: ['Very Safe', 'Guarded'],
+      upvotes: 45,
     ),
     CommunityUpdate(
       id: 'cu_002',
-      username: 'Verified Member',
+      username: 'Snehal K.',
       isVerified: true,
       rating: 4.0,
-      comment:
-          'Decent area but fewer people after 9 PM. Auto-rickshaws available.',
-      location: 'Banani 10',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 9)),
-      tags: ['Moderate', 'Transport Available'],
-      upvotes: 18,
+      comment: 'Lots of families and people around. Just normal park vibes today.',
+      location: 'Aditi Garden',
+      latitude: 18.5140,
+      longitude: 73.9315,
+      safetyStatus: 'Normal',
+      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
+      tags: ['Well-lit', 'Quiet'],
+      upvotes: 28,
     ),
     CommunityUpdate(
       id: 'cu_003',
-      username: 'Verified Member',
+      username: 'Riya S.',
       isVerified: true,
-      rating: 3.0,
-      comment:
-          'Avoid the alley near the market after dark. Poorly lit and isolated.',
-      location: 'Mirpur 10',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 35)),
+      rating: 1.5,
+      comment: 'Avoid the backside alley near the college. Streetlights are dead and there is a group loitering.',
+      location: 'AISSMS COE (Backlane)',
+      latitude: 18.5311,
+      longitude: 73.8656,
+      safetyStatus: 'Danger',
+      timestamp: DateTime.now().subtract(const Duration(hours: 5)),
       tags: ['Poorly-lit', 'Isolated'],
-      upvotes: 42,
+      upvotes: 82,
     ),
     CommunityUpdate(
       id: 'cu_004',
-      username: 'Verified Member',
-      isVerified: true,
-      rating: 5.0,
-      comment: 'Police patrol visible, CCTV cameras installed. Very safe area.',
-      location: 'Gulshan 1',
-      timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-      tags: ['Police Patrol', 'CCTV', 'Safe'],
-      upvotes: 67,
+      username: 'Neha',
+      isVerified: false,
+      rating: 3.0,
+      comment: 'Wait times near the RTO office are long, and it feels overcrowded and a bit suspicious today.',
+      location: 'RTO Office',
+      latitude: 18.5300,
+      longitude: 73.8640,
+      safetyStatus: 'Danger',
+      timestamp: DateTime.now().subtract(const Duration(hours: 5)),
+      tags: ['Crowded', 'Alert'],
+      upvotes: 15,
     ),
   ];
 

@@ -15,6 +15,10 @@ import 'services/shake_detector_service.dart';
 import 'services/sos_engine.dart';
 import 'services/location_service.dart';
 import 'data/demo_data.dart';
+import 'package:flutter_background_service/flutter_background_service.dart';
+import 'services/background_service.dart';
+import 'services/notification_service.dart';
+import 'services/evidence_service.dart';
 
 class SmartShieldApp extends StatefulWidget {
   const SmartShieldApp({super.key});
@@ -51,6 +55,7 @@ class _MainShellState extends State<MainShell> {
   final ShakeDetectorService _shakeDetectorService = ShakeDetectorService();
   final SOSEngine _sosEngine = SOSEngine();
   final LocationService _locationService = LocationService();
+  static const _sosChannel = MethodChannel('com.smartshield/sos');
 
   @override
   void initState() {
@@ -93,17 +98,16 @@ class _MainShellState extends State<MainShell> {
     }
     */
 
+    // --- SOS Evidence Recovery: Ensuring listener is active BEFORE sensors start ---
+    EvidenceService().onEvidenceUploaded.listen((urls) {
+      print('[SOS-LOG] -> Main App Isolate received broadcasted URLs. Sending SMS...');
+      _sendEvidencePhotosSms(urls);
+    });
+
     _shakeDetectorService.onViolentShakeDetected = () {
       print('VIOLENT SHAKE DETECTED! Triggering SOS pre-alert countdown.');
       _showSOSCountdownDialog();
     };
-
-    /*
-    _voiceDefenseService.onVoiceSOSDetected = (reason) {
-      print('VOICE DANGER DETECTED! ($reason) Triggering SOS countdown.');
-      _showSOSCountdownDialog();
-    };
-    */
 
     _shakeDetectorService.onShakeDetected = (intensity) {
       if (intensity > 0.8) {
@@ -133,6 +137,27 @@ class _MainShellState extends State<MainShell> {
     };
 
     _shakeDetectorService.startMonitoring();
+
+    // Initialize Background SOS Protection
+    await BackgroundSOSService().initialize();
+
+    // Listen for background service isolate triggering an SOS
+    FlutterBackgroundService().on('sosTriggered').listen((event) {
+      print('BACKGROUND SOS TRIGGER RECEIVED!');
+      _showSOSCountdownDialog();
+    });
+
+    // Listen for Notification Taps (when app was killed and user taps the red banner)
+    NotificationService().onSOSTriggered.listen((payload) {
+      if (payload == 'trigger_sos') {
+        _showSOSCountdownDialog();
+      }
+    });
+
+    // Request Overlay Permission (Needed for Auto-Launch on Android 10+)
+    if (await Permission.systemAlertWindow.isDenied) {
+      await Permission.systemAlertWindow.request();
+    }
   }
 
   /*
@@ -143,7 +168,14 @@ class _MainShellState extends State<MainShell> {
 
   int _dialogActiveCount = 0;
 
-  void _showSOSCountdownDialog() {
+  void _showSOSCountdownDialog() async {
+    // Bring app to foreground if it's in the background
+    try {
+      await _sosChannel.invokeMethod('bringToForeground');
+    } catch (e) {
+      print('Failed to bring app to foreground: $e');
+    }
+
     if (_dialogActiveCount > 0) return; // prevent multiple dialogs
     _dialogActiveCount++;
 
@@ -338,6 +370,45 @@ class _MainShellState extends State<MainShell> {
       }
     } catch (e) {
       print('Error sending SMS: $e');
+    }
+  }
+
+  Future<void> _sendEvidencePhotosSms(List<String> urls) async {
+    try {
+      final contacts = DemoData.currentUser.trustedContacts;
+      const platform = MethodChannel('com.smartshield/sms');
+
+      for (var contact in contacts) {
+        final cleanPhone = contact.phone.replaceAll(' ', '');
+        
+        // Send a separate SMS for each image to ensure the links are clickable
+        // and not truncated by the carrier/SMS app.
+        for (int i = 0; i < urls.length; i++) {
+          final String message =
+              "NyraSafe Evidence Photo ${i + 1}: ${urls[i]}";
+
+          try {
+            await platform.invokeMethod('sendSMS', {
+              'phone': cleanPhone,
+              'message': message,
+            });
+            print('Successfully sent evidence photo ${i + 1} to $cleanPhone');
+          } catch (e) {
+            print('Failed to send evidence photo ${i + 1} to $cleanPhone: $e');
+          }
+        }
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('SOS secure evidence photos shared separately with your contacts.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      print('Error in evidence SMS orchestration: $e');
     }
   }
 
