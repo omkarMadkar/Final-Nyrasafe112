@@ -4,8 +4,6 @@ import 'package:smart_invisible_shield/core/theme/app_typography.dart';
 import 'package:smart_invisible_shield/core/theme/app_spacing.dart';
 import 'package:smart_invisible_shield/core/widgets/safety_card.dart';
 import 'package:smart_invisible_shield/data/demo_data.dart';
-import 'package:smart_invisible_shield/services/voice_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});

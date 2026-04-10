@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'ml_inference.dart';
@@ -178,7 +177,9 @@ class VoiceDefenseService {
       
       if (ambientSamples.isNotEmpty) {
         double maxAmbient = 0.0;
-        for (var s in ambientSamples) if (s.abs() > maxAmbient) maxAmbient = s.abs();
+        for (var s in ambientSamples) {
+          if (s.abs() > maxAmbient) maxAmbient = s.abs();
+        }
         mlInference.setAmbientFloor(maxAmbient);
         print("✅ [VoiceDefense] Calibration complete. Noise Floor: $maxAmbient");
       }

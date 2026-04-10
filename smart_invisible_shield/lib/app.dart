@@ -10,11 +10,10 @@ import 'features/community/screens/community_screen.dart';
 import 'features/checkin/screens/checkin_screen.dart';
 import 'features/profile/screens/profile_screen.dart';
 import 'features/alerts/screens/alerts_screen.dart';
+import 'features/alerts/screens/sos_camera_screen.dart';
 import 'services/shake_detector_service.dart';
 import 'services/sos_engine.dart';
 import 'services/location_service.dart';
-import 'services/voice_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'data/demo_data.dart';
 
 class SmartShieldApp extends StatefulWidget {
@@ -25,7 +24,6 @@ class SmartShieldApp extends StatefulWidget {
 }
 
 class _SmartShieldAppState extends State<SmartShieldApp> {
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -53,7 +51,6 @@ class _MainShellState extends State<MainShell> {
   final ShakeDetectorService _shakeDetectorService = ShakeDetectorService();
   final SOSEngine _sosEngine = SOSEngine();
   final LocationService _locationService = LocationService();
-  final VoiceDefenseService _voiceDefenseService = VoiceDefenseService();
 
   @override
   void initState() {
@@ -76,9 +73,9 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _initSensors() async {
-    final prefs = await SharedPreferences.getInstance();
+    // final prefs = await SharedPreferences.getInstance();
     // For debugging: Force it to false if you want to test again by uncommenting below
-    // await prefs.setBool('has_enrolled_voice', false); 
+    // await prefs.setBool('has_enrolled_voice', false);
     // final hasEnrolled = prefs.getBool('has_enrolled_voice') ?? false;
 
     /* 
@@ -118,6 +115,21 @@ class _MainShellState extends State<MainShell> {
       print('--- SOS HAS BEEN ACTIVATED ---');
       _navigateToAlerts();
       _sendSMSAlert();
+    };
+
+    _sosEngine.onCameraCaptureRequired = (_, __) {
+      print('--- TRIGGERING SOS SECURE CAMERA CAPTURE ---');
+      double actualLat = _locationService.currentLat;
+      double actualLng = _locationService.currentLng;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder:
+              (context) => SOSCameraCaptureScreen(
+                latitude: actualLat,
+                longitude: actualLng,
+              ),
+        ),
+      );
     };
 
     _shakeDetectorService.startMonitoring();
@@ -273,7 +285,8 @@ class _MainShellState extends State<MainShell> {
       final contacts = DemoData.currentUser.trustedContacts;
       String address = _locationService.currentAddress;
       if (address == 'Locating...') {
-        address = "Lat: ${_locationService.currentLat.toStringAsFixed(4)}, Lng: ${_locationService.currentLng.toStringAsFixed(4)}";
+        address =
+            "Lat: ${_locationService.currentLat.toStringAsFixed(4)}, Lng: ${_locationService.currentLng.toStringAsFixed(4)}";
       }
       final String message =
           "SOS! Emergency alert from Anika. I need immediate help. My current location is: $address. http://maps.google.com/?q=${_locationService.currentLat},${_locationService.currentLng}";
@@ -291,7 +304,7 @@ class _MainShellState extends State<MainShell> {
           try {
             // Strip any whitespace from the phone number so Android SMSManager doesn't fail
             final cleanPhone = contact.phone.replaceAll(' ', '');
-            
+
             await platform.invokeMethod('sendSMS', {
               'phone': cleanPhone,
               'message': message,
