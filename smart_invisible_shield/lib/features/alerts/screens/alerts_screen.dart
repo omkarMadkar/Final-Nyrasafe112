@@ -156,10 +156,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
   }
 
   Widget _buildFilters() {
-    return Row(
+    return Wrap(
+      spacing: 10,
+      runSpacing: 8,
       children: [
         _buildFilterChip('All Alerts', 8, 0),
-        const SizedBox(width: 10),
         _buildFilterChip('Nearby (<1 km)', 3, 1, icon: Icons.location_on),
       ],
     );
@@ -285,26 +286,38 @@ class _DetailedAlertCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Row(
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Icon(Icons.access_time,
-                            size: 13, color: AppColors.textTertiary),
-                        const SizedBox(width: 4),
-                        Text(
-                          alert.timeAgo,
-                          style: AppTypography.caption.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.access_time,
+                                size: 13, color: AppColors.textTertiary),
+                            const SizedBox(width: 4),
+                            Text(
+                              alert.timeAgo,
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.textTertiary,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Icon(Icons.location_on,
-                            size: 13, color: AppColors.textTertiary),
-                        const SizedBox(width: 4),
-                        Text(
-                          alert.distanceText,
-                          style: AppTypography.caption.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.location_on,
+                                size: 13, color: AppColors.textTertiary),
+                            const SizedBox(width: 4),
+                            Text(
+                              alert.distanceText,
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.textTertiary,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

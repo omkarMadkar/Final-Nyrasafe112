@@ -42,6 +42,7 @@ class TrustedContact {
   final String id;
   final String name;
   final String phone;
+  final String email;
   final bool verified;
   final String? photoUrl;
   final String relationship;
@@ -50,8 +51,33 @@ class TrustedContact {
     required this.id,
     required this.name,
     required this.phone,
+    this.email = '',
     this.verified = false,
     this.photoUrl,
     this.relationship = 'Friend',
   });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'phone': phone,
+      'email': email,
+      'verified': verified,
+      'photoUrl': photoUrl,
+      'relationship': relationship,
+    };
+  }
+
+  factory TrustedContact.fromJson(Map<String, dynamic> json) {
+    return TrustedContact(
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
+      phone: json['phone'] ?? '',
+      email: json['email'] ?? '',
+      verified: json['verified'] ?? true,
+      photoUrl: json['photoUrl'],
+      relationship: json['relationship'] ?? 'Friend',
+    );
+  }
 }

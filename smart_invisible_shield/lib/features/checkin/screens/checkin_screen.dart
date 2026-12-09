@@ -266,40 +266,41 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
   Widget _timeOption(int minutes) {
     final isSelected = _selectedMinutes == minutes;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedMinutes = minutes),
-      child: Container(
-        width: 70,
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primaryGreen
-              : AppColors.backgroundPrimary,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color:
-                isSelected ? AppColors.primaryGreen : AppColors.border,
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedMinutes = minutes),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primaryGreen
+                : AppColors.backgroundPrimary,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color:
+                  isSelected ? AppColors.primaryGreen : AppColors.border,
+            ),
           ),
-        ),
-        child: Column(
-          children: [
-            Text(
-              '$minutes',
-              style: AppTypography.titleLarge.copyWith(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
+          child: Column(
+            children: [
+              Text(
+                '$minutes',
+                style: AppTypography.titleLarge.copyWith(
+                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            Text(
-              'min',
-              style: AppTypography.caption.copyWith(
-                color: isSelected
-                    ? Colors.white.withOpacity(0.8)
-                    : AppColors.textTertiary,
+              Text(
+                'min',
+                style: AppTypography.caption.copyWith(
+                  color: isSelected
+                      ? Colors.white.withOpacity(0.8)
+                      : AppColors.textTertiary,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

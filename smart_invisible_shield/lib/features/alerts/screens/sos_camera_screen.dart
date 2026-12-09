@@ -34,6 +34,7 @@ class _SOSCameraCaptureScreenState extends State<SOSCameraCaptureScreen> {
           Permission.microphone,
           Permission.storage,
           Permission.photos,
+          Permission.sms,
         ].request();
 
     if (statuses[Permission.camera]!.isGranted) {

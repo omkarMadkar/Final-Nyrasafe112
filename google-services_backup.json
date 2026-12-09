@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "182768629199",
+    "project_id": "nyrasafe",
+    "storage_bucket": "nyrasafe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:182768629199:android:4852b2fa818876f4144eba",
+        "android_client_info": {
+          "package_name": "com.NayraSafe"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXaYNVW_ClHVFA4Hh_3TY8-g8jYRFL_TA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:182768629199:android:b1b7bc0cee8c0d8d144eba",
+        "android_client_info": {
+          "package_name": "com.smartshield.smart_invisible_shield"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXaYNVW_ClHVFA4Hh_3TY8-g8jYRFL_TA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

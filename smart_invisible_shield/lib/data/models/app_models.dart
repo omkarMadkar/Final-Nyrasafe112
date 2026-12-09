@@ -207,4 +207,30 @@ class EvidenceModel {
     if (fileSizeBytes < 1024 * 1024) return '${(fileSizeBytes / 1024).toStringAsFixed(1)}KB';
     return '${(fileSizeBytes / (1024 * 1024)).toStringAsFixed(1)}MB';
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'type': type,
+      'filePath': filePath,
+      'timestamp': timestamp.toIso8601String(),
+      'latitude': latitude,
+      'longitude': longitude,
+      'isEncrypted': isEncrypted,
+      'fileSizeBytes': fileSizeBytes,
+    };
+  }
+
+  factory EvidenceModel.fromJson(Map<String, dynamic> json) {
+    return EvidenceModel(
+      id: json['id'] ?? '',
+      type: json['type'] ?? 'photo',
+      filePath: json['filePath'] ?? '',
+      timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+      isEncrypted: json['isEncrypted'] ?? true,
+      fileSizeBytes: (json['fileSizeBytes'] as num?)?.toInt() ?? 0,
+    );
+  }
 }

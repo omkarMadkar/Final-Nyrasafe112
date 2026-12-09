@@ -54,11 +54,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAXaYNVW_ClHVFA4Hh_3TY8-g8jYRFL_TA',
-    appId: '1:182768629199:android:b1b7bc0cee8c0d8d144eba',
-    messagingSenderId: '182768629199',
-    projectId: 'nyrasafe',
-    storageBucket: 'nyrasafe.firebasestorage.app',
+    apiKey: 'AIzaSyCHtutt1wkYUjh_x0tqsLNc1VLacGvrUW4',
+    appId: '1:33573115820:android:c3d8523f6e8322c7f60c09',
+    messagingSenderId: '33573115820',
+    projectId: 'nyrasafe-omkar',
+    storageBucket: 'nyrasafe-omkar.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(

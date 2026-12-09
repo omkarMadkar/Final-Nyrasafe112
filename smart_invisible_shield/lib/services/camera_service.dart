@@ -52,6 +52,9 @@ class CameraService {
 
     if (_controller != null) {
       await _controller!.dispose();
+      _controller = null;
+      // Delay release slightly so native camera hardware clears memory cleanly
+      await Future.delayed(const Duration(milliseconds: 300));
     }
 
     print('[CameraService] Setting up controller for lens: ${camera.lensDirection}');
@@ -64,6 +67,8 @@ class CameraService {
     try {
       await _controller!.initialize();
       print('[CameraService] Controller initialized successfully.');
+      // Allow sensor exposure and focus to stabilize before capture
+      await Future.delayed(const Duration(milliseconds: 600));
       await _controller!.setFlashMode(FlashMode.off);
     } catch (e) {
       print('[CameraService] FAILED to initialize controller: $e');
@@ -74,6 +79,14 @@ class CameraService {
   /// Perform the SOS sequence capture
   Future<CameraCaptureResult> captureSOSSequence() async {
     await initialize();
+
+    try {
+      if (!await Gal.hasAccess(toAlbum: true)) {
+        await Gal.requestAccess(toAlbum: true);
+      }
+    } catch (e) {
+      print('[CameraService] Gallery permission setup error: $e');
+    }
 
     String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
     String? backImage;

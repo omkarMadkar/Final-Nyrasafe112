@@ -1,36 +1,48 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:smart_invisible_shield/core/theme/app_colors.dart';
 import 'package:smart_invisible_shield/core/theme/app_typography.dart';
 import 'package:smart_invisible_shield/core/theme/app_spacing.dart';
 import 'package:smart_invisible_shield/core/widgets/safety_card.dart';
 import 'package:smart_invisible_shield/data/demo_data.dart';
+import 'package:smart_invisible_shield/data/models/user_model.dart';
+import 'package:smart_invisible_shield/services/encryption_service.dart';
+import 'package:smart_invisible_shield/services/sos_email_helper.dart';
+import 'audio_player_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final user = DemoData.currentUser;
-
     return Scaffold(
       backgroundColor: AppColors.backgroundPrimary,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenHorizontal),
-          child: Column(
-            children: [
-              const SizedBox(height: AppSpacing.xxl),
-              _buildProfileHeader(user.name),
-              const SizedBox(height: AppSpacing.xxl),
-              _buildSafetyScoreCard(),
-              const SizedBox(height: AppSpacing.xxl),
-              _buildMenuSection('Safety Features', [
-                _MenuItem(Icons.people_rounded, 'Trusted Contacts',
-                    '${user.trustedContacts.length} contacts',
-                    color: AppColors.primaryGreen,
-                    onTap: () => _navigateToContacts(context)),
+        child: ValueListenableBuilder<int>(
+          valueListenable: DemoData.contactsNotifier,
+          builder: (context, _, __) {
+            final user = DemoData.currentUser;
+            final contactCount = user.trustedContacts.length;
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenHorizontal),
+              child: Column(
+                children: [
+                  const SizedBox(height: AppSpacing.xxl),
+                  _buildProfileHeader(user.name),
+                  const SizedBox(height: AppSpacing.xxl),
+                  _buildSafetyScoreCard(),
+                  const SizedBox(height: AppSpacing.xxl),
+                  _buildMenuSection('Safety Features', [
+                    _MenuItem(
+                        Icons.people_rounded,
+                        'Trusted Contacts',
+                        '$contactCount ${contactCount == 1 ? 'contact' : 'contacts'}',
+                        color: AppColors.primaryGreen,
+                        onTap: () => _navigateToContacts(context)),
                 _MenuItem(Icons.lock_rounded, 'Evidence Vault',
                     'Secure encrypted storage',
                     color: AppColors.routeBlue,
@@ -94,6 +106,8 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.huge),
             ],
           ),
+        );
+          },
         ),
       ),
     );
@@ -344,13 +358,294 @@ class _MenuItem {
 // ============================
 // Trusted Contacts Screen
 // ============================
-class TrustedContactsScreen extends StatelessWidget {
+class TrustedContactsScreen extends StatefulWidget {
   const TrustedContactsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final contacts = DemoData.currentUser.trustedContacts;
+  State<TrustedContactsScreen> createState() => _TrustedContactsScreenState();
+}
 
+class _TrustedContactsScreenState extends State<TrustedContactsScreen> {
+  static const List<String> _relationships = [
+    'Emergency Contact',
+    'Family',
+    'Friend',
+    'Partner',
+    'Colleague',
+  ];
+
+  void _showContactFormSheet({TrustedContact? existing}) {
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final phoneController = TextEditingController(text: existing?.phone ?? '');
+    final emailController = TextEditingController(text: existing?.email ?? '');
+    String selectedRelationship =
+        existing != null && _relationships.contains(existing.relationship)
+            ? existing.relationship
+            : _relationships.first;
+    String? errorText;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+            top: 24,
+            left: 24,
+            right: 24,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.divider,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  existing == null ? 'Add Trusted Contact' : 'Edit Contact',
+                  style: AppTypography.headlineSmall.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'SOS SMS alerts go to the phone number. Add Gmail/Email to compose SOS emails too.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: nameController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: 'Full Name',
+                    hintText: 'e.g., Aai, Dad, Riya',
+                    prefixIcon: const Icon(Icons.person_outline,
+                        color: AppColors.primaryGreen),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: 'Phone Number',
+                    hintText: 'e.g., +91 9096699656',
+                    prefixIcon: const Icon(Icons.phone_outlined,
+                        color: AppColors.primaryGreen),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: 'Gmail / Email ID (Optional)',
+                    hintText: 'e.g., name@gmail.com',
+                    prefixIcon: const Icon(Icons.email_outlined,
+                        color: AppColors.primaryGreen),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('Relationship', style: AppTypography.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _relationships.map((rel) {
+                    final isSelected = selectedRelationship == rel;
+                    return ChoiceChip(
+                      label: Text(rel),
+                      selected: isSelected,
+                      selectedColor: AppColors.primaryGreenSurface,
+                      labelStyle: AppTypography.labelMedium.copyWith(
+                        color: isSelected
+                            ? AppColors.primaryGreenDark
+                            : AppColors.textSecondary,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                      onSelected: (_) {
+                        setModalState(() => selectedRelationship = rel);
+                      },
+                    );
+                  }).toList(),
+                ),
+                if (errorText != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    errorText!,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.criticalRed,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      final String name = nameController.text.trim();
+                      final String rawPhone = phoneController.text.trim();
+                      final String rawEmail = emailController.text.trim();
+                      final String digitsOnly =
+                          rawPhone.replaceAll(RegExp(r'[^\d]'), '');
+
+                      if (name.isEmpty) {
+                        setModalState(
+                            () => errorText = 'Please enter the contact name.');
+                        return;
+                      }
+                      if (digitsOnly.length < 10) {
+                        setModalState(() => errorText =
+                            'Please enter a valid 10+ digit phone number.');
+                        return;
+                      }
+                      if (rawEmail.isNotEmpty &&
+                          (!rawEmail.contains('@') || !rawEmail.contains('.'))) {
+                        setModalState(() =>
+                            errorText = 'Please enter a valid email address.');
+                        return;
+                      }
+
+                      final contact = TrustedContact(
+                        id: existing?.id ??
+                            'tc_${DateTime.now().microsecondsSinceEpoch}',
+                        name: name,
+                        phone: rawPhone,
+                        email: rawEmail,
+                        verified: true,
+                        relationship: selectedRelationship,
+                      );
+
+                      if (existing == null) {
+                        await DemoData.addTrustedContact(contact);
+                      } else {
+                        await DemoData.updateTrustedContact(contact);
+                      }
+
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (mounted) {
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          SnackBar(
+                            content: Text(existing == null
+                                ? '${contact.name} added to Trusted Contacts.'
+                                : '${contact.name} updated.'),
+                            backgroundColor: AppColors.primaryGreen,
+                          ),
+                        );
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryGreen,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      existing == null ? 'Save Contact' : 'Update Contact',
+                      style: AppTypography.buttonText.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sendSOSEmailToContacts() async {
+    try {
+      final bool launched = await launchSOSEmailAlert();
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No email IDs saved yet. Edit a contact to add an email.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open email app: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteContact(TrustedContact contact) async {
+    final bool isLast = DemoData.currentUser.trustedContacts.length <= 1;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Remove Contact?'),
+        content: Text(
+          isLast
+              ? '${contact.name} is your only SOS contact. If you remove them, no SMS alerts will be sent until you add another contact.'
+              : 'Remove ${contact.name} (${contact.phone}) from your SOS trusted contacts?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            child: const Text(
+              'Remove',
+              style: TextStyle(color: AppColors.criticalRed),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await DemoData.removeTrustedContact(contact.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${contact.name} removed.')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundPrimary,
       appBar: AppBar(
@@ -363,132 +658,205 @@ class TrustedContactsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_ios, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_add_alt_1_rounded,
+                color: AppColors.primaryGreen),
+            tooltip: 'Add Trusted Contact',
+            onPressed: () => _showContactFormSheet(),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SafetyCard(
-              backgroundColor: AppColors.primaryGreenSurface,
-              borderSide:
-                  BorderSide(color: AppColors.primaryGreen.withOpacity(0.3)),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline,
-                      color: AppColors.primaryGreen, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Trusted contacts will be alerted during SOS emergencies and missed check-ins.',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.primaryGreenDark,
+      body: ValueListenableBuilder<int>(
+        valueListenable: DemoData.contactsNotifier,
+        builder: (context, _, __) {
+          final contacts = DemoData.currentUser.trustedContacts;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SafetyCard(
+                  backgroundColor: AppColors.primaryGreenSurface,
+                  borderSide: BorderSide(
+                      color: AppColors.primaryGreen.withOpacity(0.3)),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline,
+                          color: AppColors.primaryGreen, size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Trusted contacts receive SMS alerts with your live GPS location during SOS emergencies.',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.primaryGreenDark,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            ...contacts.map((c) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: SafetyCard(
+                ),
+                const SizedBox(height: 20),
+                if (contacts.isEmpty)
+                  SafetyCard(
                     child: Row(
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: c.verified
-                                ? AppColors.primaryGreenSurface
-                                : AppColors.backgroundPrimary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: Text(
-                              c.name[0],
-                              style: AppTypography.titleMedium.copyWith(
-                                color: c.verified
-                                    ? AppColors.primaryGreen
-                                    : AppColors.textTertiary,
-                              ),
+                        const Icon(Icons.warning_amber_rounded,
+                            color: AppColors.warningOrange),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'No trusted contacts added yet. Tap below to add at least one phone number for SOS SMS alerts.',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      ],
+                    ),
+                  )
+                else
+                  ...contacts.map((c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: SafetyCard(
+                          onTap: () => _showContactFormSheet(existing: c),
+                          child: Row(
                             children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    c.name,
-                                    style: AppTypography.titleSmall.copyWith(
-                                      color: AppColors.textPrimary,
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: c.verified
+                                      ? AppColors.primaryGreenSurface
+                                      : AppColors.backgroundPrimary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    c.name.isNotEmpty
+                                        ? c.name[0].toUpperCase()
+                                        : '?',
+                                    style: AppTypography.titleMedium.copyWith(
+                                      color: c.verified
+                                          ? AppColors.primaryGreen
+                                          : AppColors.textTertiary,
                                     ),
                                   ),
-                                  if (c.verified) ...[
-                                    const SizedBox(width: 6),
-                                    const Icon(Icons.verified,
-                                        color: AppColors.primaryGreen,
-                                        size: 14),
-                                  ],
-                                ],
-                              ),
-                              Text(
-                                '${c.relationship} • ${c.phone}',
-                                style: AppTypography.caption.copyWith(
-                                  color: AppColors.textTertiary,
                                 ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            c.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTypography.titleSmall
+                                                .copyWith(
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                        if (c.verified) ...[
+                                          const SizedBox(width: 6),
+                                          const Icon(Icons.verified,
+                                              color: AppColors.primaryGreen,
+                                              size: 14),
+                                        ],
+                                      ],
+                                    ),
+                                    Text(
+                                      '${c.relationship} • ${c.phone}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.caption.copyWith(
+                                        color: AppColors.textTertiary,
+                                      ),
+                                    ),
+                                    if (c.email.isNotEmpty)
+                                      Text(
+                                        c.email,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.caption.copyWith(
+                                          color: AppColors.routeBlue,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined,
+                                    color: AppColors.textSecondary, size: 20),
+                                tooltip: 'Edit',
+                                onPressed: () =>
+                                    _showContactFormSheet(existing: c),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded,
+                                    color: AppColors.criticalRed, size: 20),
+                                tooltip: 'Remove',
+                                onPressed: () => _confirmDeleteContact(c),
                               ),
                             ],
                           ),
                         ),
-                        if (!c.verified)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: AppColors.warningOrange.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'Verify',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: AppColors.warningOrange,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                      ],
+                      )),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showContactFormSheet(),
+                    icon: const Icon(Icons.add_rounded,
+                        color: AppColors.primaryGreen),
+                    label: Text(
+                      'Add Trusted Contact',
+                      style: AppTypography.buttonText.copyWith(
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.primaryGreen),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
-                )),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.add_rounded,
-                    color: AppColors.primaryGreen),
-                label: Text(
-                  'Add Trusted Contact',
-                  style: AppTypography.buttonText.copyWith(
-                    color: AppColors.primaryGreen,
-                  ),
                 ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.primaryGreen),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                if (contacts.any((c) => c.email.trim().isNotEmpty)) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: _sendSOSEmailToContacts,
+                      icon: const Icon(Icons.email_outlined,
+                          color: Colors.white),
+                      label: Text(
+                        'Email SOS Alert to Saved Emails',
+                        style: AppTypography.buttonText.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.routeBlue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                ],
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -859,13 +1227,103 @@ class _VaultPinScreenState extends State<VaultPinScreen> {
 // ============================
 // Evidence Vault Screen
 // ============================
-class EvidenceVaultScreen extends StatelessWidget {
+class EvidenceVaultScreen extends StatefulWidget {
   const EvidenceVaultScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final evidence = DemoData.evidence;
+  State<EvidenceVaultScreen> createState() => _EvidenceVaultScreenState();
+}
 
+class _EvidenceVaultScreenState extends State<EvidenceVaultScreen> {
+  bool _isOpening = false;
+  final EncryptionService _encryptionService = EncryptionService();
+
+  Future<void> _openEvidence(dynamic e) async {
+    if (_isOpening) return;
+
+    try {
+      setState(() => _isOpening = true);
+      if (await File(e.filePath).exists()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Decrypting & Opening Proof...')),
+          );
+        }
+        final String decryptedPath = await _encryptionService.decryptFile(
+          e.filePath,
+          '1234',
+        );
+
+        if (e.type == 'audio') {
+          if (mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AudioPlayerScreen(
+                  filePath: decryptedPath,
+                  timestamp: e.timestamp,
+                  latitude: e.latitude,
+                  longitude: e.longitude,
+                ),
+              ),
+            );
+          }
+        } else {
+          await OpenFilex.open(decryptedPath);
+        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('File not found directly on disk (Demo data)'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isOpening = false);
+    }
+  }
+
+  Future<void> _shareEvidence(dynamic e) async {
+    if (_isOpening) return;
+    try {
+      setState(() => _isOpening = true);
+      if (await File(e.filePath).exists()) {
+        final String decryptedPath = await _encryptionService.decryptFile(
+          e.filePath,
+          '1234',
+        );
+        await Share.shareXFiles(
+          [XFile(decryptedPath)],
+          subject: 'NyraSafe SOS Evidence (${e.type.toUpperCase()})',
+          text:
+              'NyraSafe SOS evidence recorded at ${e.latitude.toStringAsFixed(5)}, ${e.longitude.toStringAsFixed(5)}.',
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('File not found directly on disk (Demo data)'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Share failed: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isOpening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF1A1A2E),
       appBar: AppBar(
@@ -878,10 +1336,22 @@ class EvidenceVaultScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline, color: Colors.white70),
-            onPressed: () {},
-          ),
+          _isOpening
+              ? const Padding(
+                  padding: EdgeInsets.all(16.0),
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  ),
+                )
+              : IconButton(
+                  icon: const Icon(Icons.info_outline, color: Colors.white70),
+                  onPressed: () {},
+                ),
         ],
       ),
       body: Padding(
@@ -932,99 +1402,160 @@ class EvidenceVaultScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              '${evidence.length} Items',
-              style: AppTypography.titleMedium.copyWith(
-                color: Colors.white70,
-              ),
-            ),
-            const SizedBox(height: 12),
             Expanded(
-              child: ListView.separated(
-                itemCount: evidence.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final e = evidence[index];
-                  return Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white12),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: e.type == 'audio'
-                                ? AppColors.communityPurple.withOpacity(0.2)
-                                : AppColors.routeBlue.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            e.type == 'audio'
-                                ? Icons.mic_rounded
-                                : Icons.photo_camera_rounded,
-                            color: e.type == 'audio'
+              child: ValueListenableBuilder<int>(
+                valueListenable: DemoData.evidenceNotifier,
+                builder: (context, _, __) {
+                  final evidence = DemoData.evidence;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${evidence.length} Items',
+                        style: AppTypography.titleMedium.copyWith(
+                          color: Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: ListView.separated(
+                          itemCount: evidence.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final e = evidence[index];
+                            final bool isAudio = e.type == 'audio';
+                            final bool isPdf =
+                                e.type == 'pdf' || e.type == 'document';
+                            final Color badgeColor = isAudio
                                 ? AppColors.communityPurple
-                                : AppColors.routeBlue,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${e.type == 'audio' ? 'Audio' : 'Photo'} Evidence',
-                                style: AppTypography.titleSmall.copyWith(
-                                  color: Colors.white,
+                                : isPdf
+                                    ? AppColors.criticalRed
+                                    : AppColors.routeBlue;
+                            final IconData badgeIcon = isAudio
+                                ? Icons.mic_rounded
+                                : isPdf
+                                    ? Icons.picture_as_pdf_rounded
+                                    : Icons.photo_camera_rounded;
+                            final String typeLabel = isAudio
+                                ? 'Audio'
+                                : isPdf
+                                    ? 'PDF Proof'
+                                    : 'Photo';
+
+                            return InkWell(
+                              onTap: () => _openEvidence(e),
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.06),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: Colors.white12),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${e.timestamp.day}/${e.timestamp.month}/${e.timestamp.year} ${e.timestamp.hour}:${e.timestamp.minute.toString().padLeft(2, '0')}',
-                                style: AppTypography.caption.copyWith(
-                                  color: Colors.white54,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Icon(Icons.location_on,
-                                      size: 12, color: Colors.white38),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${e.latitude.toStringAsFixed(4)}, ${e.longitude.toStringAsFixed(4)}',
-                                    style: AppTypography.caption.copyWith(
-                                      color: Colors.white38,
-                                      fontSize: 10,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: badgeColor.withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(
+                                        badgeIcon,
+                                        color: badgeColor,
+                                        size: 22,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '$typeLabel Evidence',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTypography.titleSmall
+                                                .copyWith(color: Colors.white),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${e.timestamp.day}/${e.timestamp.month}/${e.timestamp.year} ${e.timestamp.hour}:${e.timestamp.minute.toString().padLeft(2, '0')}',
+                                            style: AppTypography.caption
+                                                .copyWith(color: Colors.white54),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Row(
+                                            children: [
+                                              const Icon(Icons.location_on,
+                                                  size: 12,
+                                                  color: Colors.white38),
+                                              const SizedBox(width: 4),
+                                              Flexible(
+                                                child: Text(
+                                                  '${e.latitude.toStringAsFixed(4)}, ${e.longitude.toStringAsFixed(4)}',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: AppTypography.caption
+                                                      .copyWith(
+                                                    color: Colors.white38,
+                                                    fontSize: 10,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              icon: const Icon(
+                                                  Icons.share_rounded,
+                                                  color: Colors.white70,
+                                                  size: 18),
+                                              padding: EdgeInsets.zero,
+                                              constraints:
+                                                  const BoxConstraints(
+                                                      minWidth: 28,
+                                                      minHeight: 28),
+                                              tooltip: 'Share Evidence',
+                                              onPressed: () => _shareEvidence(e),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            const Icon(Icons.lock,
+                                                color:
+                                                    AppColors.primaryGreenLight,
+                                                size: 16),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          e.formattedSize,
+                                          style: AppTypography.caption.copyWith(
+                                            color: Colors.white54,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Icon(Icons.lock,
-                                color: AppColors.primaryGreenLight, size: 16),
-                            const SizedBox(height: 4),
-                            Text(
-                              e.formattedSize,
-                              style: AppTypography.caption.copyWith(
-                                color: Colors.white54,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   );
                 },
               ),

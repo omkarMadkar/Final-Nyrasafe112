@@ -72,6 +72,9 @@ class NotificationService {
       android: androidDetails,
     );
 
+    // Cancel any previous ongoing SOS notification so repeat triggers re-alert cleanly
+    await _notificationsPlugin.cancel(id: 911);
+
     await _notificationsPlugin.show(
       id: 911,
       title: 'SOS TRIGGERED',
@@ -81,6 +84,18 @@ class NotificationService {
     );
   }
   
+  Future<String?> getLaunchPayload() async {
+    try {
+      final details = await _notificationsPlugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp == true) {
+        return details?.notificationResponse?.payload;
+      }
+    } catch (e) {
+      print('[NotificationService] Launch details error: $e');
+    }
+    return null;
+  }
+
   Future<void> cancelSOSNotification() async {
     await _notificationsPlugin.cancel(id: 911);
   }

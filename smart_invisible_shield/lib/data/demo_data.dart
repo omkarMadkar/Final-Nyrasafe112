@@ -8,6 +8,16 @@ class DemoData {
   // This acts as our global session state holding the logged in user
   static UserModel? _loggedInUser;
 
+  static List<TrustedContact> trustedContacts = [
+    TrustedContact(
+      id: 'tc_001',
+      name: 'Omkar Madkar',
+      phone: '+91 9096699656',
+      verified: true,
+      relationship: 'Emergency Contact',
+    ),
+  ];
+
   // Global setter and getter
   static set currentUser(UserModel? user) => _loggedInUser = user;
 
@@ -20,22 +30,7 @@ class DemoData {
         email: 'riya_sharma@gmail.com',
         createdAt: DateTime.now(),
         settings: UserSettings(),
-        trustedContacts: [
-          TrustedContact(
-            id: 'tc_001',
-            name: 'Pruthviraj Rajput',
-            phone: '+91 9011554078',
-            verified: true,
-            relationship: 'Family',
-          ),
-          TrustedContact(
-            id: 'tc_002',
-            name: 'Omkar Madkar',
-            phone: '+91 9096699656',
-            verified: true,
-            relationship: 'Best Friend',
-          ),
-        ],
+        trustedContacts: trustedContacts,
       );
 
   static List<AlertModel> get alerts => [
@@ -212,6 +207,8 @@ class DemoData {
   static Set<String> likedUpdateIds = {};
   
   static final ValueNotifier<int> updatesNotifier = ValueNotifier(0);
+  static final ValueNotifier<int> evidenceNotifier = ValueNotifier(0);
+  static final ValueNotifier<int> contactsNotifier = ValueNotifier(0);
 
   static Future<void> loadUpdates() async {
     final prefs = await SharedPreferences.getInstance();
@@ -236,6 +233,71 @@ class DemoData {
     await prefs.setString('community_updates', encodedList);
     await prefs.setStringList('liked_updates', likedUpdateIds.toList());
     updatesNotifier.value++; // Notify listeners
+  }
+
+  static Future<void> loadEvidence() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? evidenceJson = prefs.getString('vault_evidence');
+    if (evidenceJson != null) {
+      try {
+        final List<dynamic> decodedList = jsonDecode(evidenceJson);
+        evidence = decodedList
+            .map((item) => EvidenceModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } catch (e) {
+        // Fallback to default demo list if decoding fails
+      }
+    }
+    evidenceNotifier.value++;
+  }
+
+  static Future<void> addEvidenceItem(EvidenceModel item) async {
+    evidence.insert(0, item);
+    evidenceNotifier.value++;
+    final prefs = await SharedPreferences.getInstance();
+    final String encodedList = jsonEncode(evidence.map((e) => e.toJson()).toList());
+    await prefs.setString('vault_evidence', encodedList);
+  }
+
+  static Future<void> loadTrustedContacts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? contactsJson = prefs.getString('trusted_contacts');
+    if (contactsJson != null) {
+      try {
+        final List<dynamic> decoded = jsonDecode(contactsJson);
+        trustedContacts = decoded
+            .map((item) => TrustedContact.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } catch (e) {
+        // Keep default list if decoding fails
+      }
+    }
+    contactsNotifier.value++;
+  }
+
+  static Future<void> saveTrustedContacts() async {
+    contactsNotifier.value++;
+    final prefs = await SharedPreferences.getInstance();
+    final String encoded = jsonEncode(trustedContacts.map((c) => c.toJson()).toList());
+    await prefs.setString('trusted_contacts', encoded);
+  }
+
+  static Future<void> addTrustedContact(TrustedContact contact) async {
+    trustedContacts.add(contact);
+    await saveTrustedContacts();
+  }
+
+  static Future<void> updateTrustedContact(TrustedContact updated) async {
+    final int idx = trustedContacts.indexWhere((c) => c.id == updated.id);
+    if (idx != -1) {
+      trustedContacts[idx] = updated;
+      await saveTrustedContacts();
+    }
+  }
+
+  static Future<void> removeTrustedContact(String id) async {
+    trustedContacts.removeWhere((c) => c.id == id);
+    await saveTrustedContacts();
   }
 
   static List<RouteModel> get routes => [
@@ -327,7 +389,7 @@ class DemoData {
     ),
   ];
 
-  static List<EvidenceModel> get evidence => [
+  static List<EvidenceModel> evidence = [
     EvidenceModel(
       id: 'ev_001',
       type: 'audio',

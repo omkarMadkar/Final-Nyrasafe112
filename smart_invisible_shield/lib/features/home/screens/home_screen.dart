@@ -90,24 +90,29 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Good afternoon, Anika',
-              style: AppTypography.headlineMedium.copyWith(
-                color: AppColors.textPrimary,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Good afternoon, Anika',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.headlineMedium.copyWith(
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Stay safe out there',
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              const SizedBox(height: 4),
+              Text(
+                'Stay safe out there',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+        const SizedBox(width: 12),
         Container(
           width: 48,
           height: 48,
@@ -185,31 +190,44 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 16),
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: AppColors.backgroundPrimary,
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             ),
-            child: Row(
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Icon(Icons.wb_sunny_outlined,
-                    size: 16, color: AppColors.warningOrange),
-                const SizedBox(width: 6),
-                Text(
-                  'Clear, 28°C',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.wb_sunny_outlined,
+                        size: 16, color: AppColors.warningOrange),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Clear, 28°C',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Icon(Icons.directions_walk,
-                    size: 16, color: AppColors.primaryGreen),
-                const SizedBox(width: 6),
-                Text(
-                  '47 women active nearby',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.directions_walk,
+                        size: 16, color: AppColors.primaryGreen),
+                    const SizedBox(width: 6),
+                    Text(
+                      '47 women active nearby',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -399,10 +417,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          'Frequently Used Routes',
-          style: AppTypography.titleLarge.copyWith(
-            color: AppColors.textPrimary,
+        Expanded(
+          child: Text(
+            'Frequently Used Routes',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.titleLarge.copyWith(
+              color: AppColors.textPrimary,
+            ),
           ),
         ),
         TextButton(
@@ -477,10 +499,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          'Recent Safety Updates',
-          style: AppTypography.titleLarge.copyWith(
-            color: AppColors.textPrimary,
+        Expanded(
+          child: Text(
+            'Recent Safety Updates',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.titleLarge.copyWith(
+              color: AppColors.textPrimary,
+            ),
           ),
         ),
         TextButton(
@@ -649,10 +675,14 @@ class _CommunityUpdateCard extends StatelessWidget {
             children: [
               Icon(Icons.location_on, size: 14, color: AppColors.textTertiary),
               const SizedBox(width: 4),
-              Text(
-                update.location,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+              Expanded(
+                child: Text(
+                  update.location,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -667,34 +697,40 @@ class _CommunityUpdateCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              ...update.tags.map((tag) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.backgroundPrimary,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusRound),
-                        border: Border.all(
-                            color: AppColors.border.withOpacity(0.5)),
-                      ),
-                      child: Text(
-                        tag,
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ...update.tags.take(2).map((tag) => Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.backgroundPrimary,
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusRound),
+                            border: Border.all(
+                                color: AppColors.border.withOpacity(0.5)),
+                          ),
+                          child: Text(
+                            tag,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        )),
+                    if (update.tags.length > 2)
+                      Text(
+                        '+${update.tags.length - 2}',
                         style: AppTypography.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: AppColors.textTertiary,
                         ),
                       ),
-                    ),
-                  )),
-              if (update.tags.length > 2)
-                Text(
-                  '+${update.tags.length - 2}',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
+                  ],
                 ),
-              const Spacer(),
+              ),
+              const SizedBox(width: 8),
               Icon(Icons.thumb_up_outlined,
                   size: 16, color: AppColors.textTertiary),
               const SizedBox(width: 4),

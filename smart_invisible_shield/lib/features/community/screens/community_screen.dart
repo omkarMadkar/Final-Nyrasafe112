@@ -220,13 +220,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
               const SizedBox(height: 16),
               Text('Safety Rating', style: AppTypography.titleSmall),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 4,
                 children: List.generate(5, (index) {
                   return IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    padding: EdgeInsets.zero,
                     icon: Icon(
                       index < rating ? Icons.star_rounded : Icons.star_border_rounded,
                       color: AppColors.starGold,
-                      size: 32,
+                      size: 30,
                     ),
                     onPressed: () {
                       setModalState(() {
@@ -243,9 +247,21 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: double.infinity,
                 child: SegmentedButton<String>(
                    segments: const [
-                     ButtonSegment(value: 'Safe', label: Text('Safe'), icon: Icon(Icons.check_circle_outline)),
-                     ButtonSegment(value: 'Normal', label: Text('Normal'), icon: Icon(Icons.info_outline)),
-                     ButtonSegment(value: 'Danger', label: Text('Danger'), icon: Icon(Icons.warning_amber_rounded)),
+                     ButtonSegment(
+                       value: 'Safe',
+                       label: Text('Safe', maxLines: 1, overflow: TextOverflow.ellipsis),
+                       icon: Icon(Icons.check_circle_outline, size: 16),
+                     ),
+                     ButtonSegment(
+                       value: 'Normal',
+                       label: Text('Normal', maxLines: 1, overflow: TextOverflow.ellipsis),
+                       icon: Icon(Icons.info_outline, size: 16),
+                     ),
+                     ButtonSegment(
+                       value: 'Danger',
+                       label: Text('Danger', maxLines: 1, overflow: TextOverflow.ellipsis),
+                       icon: Icon(Icons.warning_amber_rounded, size: 16),
+                     ),
                    ],
                    selected: {safetyStatus},
                    onSelectionChanged: (selected) {
@@ -418,6 +434,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.caption.copyWith(
                 color: AppColors.textTertiary,
               ),
@@ -432,10 +450,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: AppTypography.titleLarge.copyWith(
-            color: AppColors.textPrimary,
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.titleLarge.copyWith(
+              color: AppColors.textPrimary,
+            ),
           ),
         ),
         if (action != null)
@@ -467,35 +489,27 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     setState(() {
                       final index = DemoData.communityUpdates.indexWhere((u) => u.id == update.id);
                       if (index != -1) {
-                         if (isLiked) {
-                           DemoData.likedUpdateIds.remove(update.id);
-                           DemoData.communityUpdates[index] = CommunityUpdate(
-                             id: update.id,
-                             username: update.username,
-                             isVerified: update.isVerified,
-                             rating: update.rating,
-                             comment: update.comment,
-                             location: update.location,
-                             timestamp: update.timestamp,
-                             tags: update.tags,
-                             upvotes: update.upvotes - 1,
-                           );
-                         } else {
-                           DemoData.likedUpdateIds.add(update.id);
-                           DemoData.communityUpdates[index] = CommunityUpdate(
-                             id: update.id,
-                             username: update.username,
-                             isVerified: update.isVerified,
-                             rating: update.rating,
-                             comment: update.comment,
-                             location: update.location,
-                             timestamp: update.timestamp,
-                             tags: update.tags,
-                             upvotes: update.upvotes + 1,
-                           );
-                         }
-                         DemoData.saveUpdates();
-                         _updates = List.from(DemoData.communityUpdates);
+                        if (isLiked) {
+                          DemoData.likedUpdateIds.remove(update.id);
+                        } else {
+                          DemoData.likedUpdateIds.add(update.id);
+                        }
+                        DemoData.communityUpdates[index] = CommunityUpdate(
+                          id: update.id,
+                          username: update.username,
+                          isVerified: update.isVerified,
+                          rating: update.rating,
+                          comment: update.comment,
+                          location: update.location,
+                          latitude: update.latitude,
+                          longitude: update.longitude,
+                          safetyStatus: update.safetyStatus,
+                          timestamp: update.timestamp,
+                          tags: update.tags,
+                          upvotes: isLiked ? update.upvotes - 1 : update.upvotes + 1,
+                        );
+                        DemoData.saveUpdates();
+                        _updates = List.from(DemoData.communityUpdates);
                       }
                     });
                   },
@@ -593,10 +607,14 @@ class _CommunityUpdateItem extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          update.username,
-                          style: AppTypography.titleSmall.copyWith(
-                            color: AppColors.textPrimary,
+                        Flexible(
+                          child: Text(
+                            update.username,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleSmall.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                         if (update.isVerified) ...[
@@ -657,62 +675,74 @@ class _CommunityUpdateItem extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                 decoration: BoxDecoration(
-                   color: update.safetyStatus == 'Safe' ? Colors.green.withOpacity(0.15) :
-                          update.safetyStatus == 'Danger' ? Colors.red.withOpacity(0.15) :
-                          Colors.orange.withOpacity(0.15),
-                   borderRadius: BorderRadius.circular(8),
-                   border: Border.all(
-                      color: update.safetyStatus == 'Safe' ? Colors.green :
-                             update.safetyStatus == 'Danger' ? Colors.red :
-                             Colors.orange,
-                      width: 1
-                   )
-                 ),
-                 child: Text(
-                   update.safetyStatus.toUpperCase(),
-                   style: AppTypography.labelSmall.copyWith(
-                      color: update.safetyStatus == 'Safe' ? Colors.green.shade700 :
-                             update.safetyStatus == 'Danger' ? Colors.red.shade700 :
-                             Colors.orange.shade800,
-                      fontWeight: FontWeight.bold
-                   ),
-                 ),
-              ),
-              const SizedBox(width: 8),
-              ...update.tags.map((tag) {
-                    if (tag == update.safetyStatus) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundPrimary,
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusRound),
-                          border: Border.all(
-                              color: AppColors.border.withOpacity(0.5)),
-                        ),
-                        child: Text(
-                          tag,
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: update.safetyStatus == 'Safe'
+                            ? Colors.green.withOpacity(0.15)
+                            : update.safetyStatus == 'Danger'
+                                ? Colors.red.withOpacity(0.15)
+                                : Colors.orange.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: update.safetyStatus == 'Safe'
+                              ? Colors.green
+                              : update.safetyStatus == 'Danger'
+                                  ? Colors.red
+                                  : Colors.orange,
+                          width: 1,
                         ),
                       ),
-                    );
-              }),
-              const Spacer(),
+                      child: Text(
+                        update.safetyStatus.toUpperCase(),
+                        style: AppTypography.labelSmall.copyWith(
+                          color: update.safetyStatus == 'Safe'
+                              ? Colors.green.shade700
+                              : update.safetyStatus == 'Danger'
+                                  ? Colors.red.shade700
+                                  : Colors.orange.shade800,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    ...update.tags.where((tag) => tag != update.safetyStatus).map(
+                          (tag) => Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.backgroundPrimary,
+                              borderRadius:
+                                  BorderRadius.circular(AppSpacing.radiusRound),
+                              border: Border.all(
+                                  color: AppColors.border.withOpacity(0.5)),
+                            ),
+                            child: Text(
+                              tag,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: onUpvote,
                 borderRadius: BorderRadius.circular(16),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
                           size: 18, color: isLiked ? AppColors.primaryGreen : AppColors.textTertiary),

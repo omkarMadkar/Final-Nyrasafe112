@@ -1,0 +1,19 @@
+name: sos_native_bridge
+description: Local plugin registering com.smartshield/sos and com.smartshield/sms across all FlutterEngines including background service isolates.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.7.0
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.smartshield.sos_native_bridge
+        pluginClass: SosNativeBridgePlugin
